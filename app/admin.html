@@ -138,10 +138,10 @@ function computeFlags(){
 }
 
 /* ---------------- Layout ---------------- */
-const TABS=[["progress","Progress"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"],["export","Export"]];
+const TABS=[["progress","Progress"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"]];
 function renderNav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?"act":""}">${l}</button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderNav();show(tab)})}
-function show(t){({progress,quality,map:mapTab,backchecks,analysis,team,export:exportTab})[t]()}
+function show(t){({progress,quality,map:mapTab,backchecks,analysis,team})[t]()}
 const count=(arr,f)=>arr.reduce((m,x)=>{const k=f(x)??"—";m[k]=(m[k]||0)+1;return m},{});
 
 /* ---------------- Progress ---------------- */
