@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1d1d1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>AC 263 Survey</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a65;--line:#e2e0d8;--acc:#c2410c;--acc2:#fff1e8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Devanagari","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.45}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:8px 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+header b{font-size:15px;margin-right:4px}
+.pill{font-size:12px;padding:3px 8px;border-radius:99px;background:#333;color:#ddd;white-space:nowrap}
+.pill.on{background:var(--ok);color:#fff}.pill.off{background:var(--bad);color:#fff}.pill.warn{background:var(--warn);color:#fff}
+main{max-width:680px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:12px}
+.sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);font-weight:700}
+h2{margin:4px 0 8px;font-size:20px}
+.q{font-size:19px;font-weight:600;margin:8px 0}
+.note{font-size:14px;color:var(--mut);background:#faf9f5;border-left:3px solid var(--line);padding:6px 10px;margin:8px 0}
+.opt{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;margin:6px 0;cursor:pointer;user-select:none}
+.opt.sel{border-color:var(--acc);background:var(--acc2)}
+.opt .k{font-size:12px;color:var(--mut);min-width:22px}
+input,select{width:100%;font-size:17px;padding:11px;border:1px solid var(--line);border-radius:9px;margin:6px 0;background:#fff}
+label{font-size:13px;color:var(--mut)}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;padding:14px;border-radius:10px;border:0;font-size:17px;font-weight:600;background:var(--acc);color:#fff}
+.btn.alt{background:#e7e5dd;color:var(--ink)}
+.btn:disabled{opacity:.4}
+.grid-item{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.grid-item .lab{font-weight:600;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row .opt{margin:0;padding:8px 10px;font-size:15px}
+.prog{height:5px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px}
+.prog i{display:block;height:100%;background:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.kpi{background:#faf9f5;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:24px}
+.kpi span{font-size:12px;color:var(--mut)}
+.small{font-size:13px;color:var(--mut)}
+.err{color:var(--bad);font-weight:600}
+a.link{color:var(--acc);font-size:14px}
+.sym{width:34px;height:34px;vertical-align:middle;margin-right:6px;flex:none}
+.opt .lbl{display:block}.opt .en{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.rec{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:4px;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+</style>
+</head>
+<body>
+<header>
+  <b>AC 263</b>
+  <span id="pGps" class="pill">GPS —</span>
+  <span id="pRec" class="pill">Audio —</span>
+  <span id="pSync" class="pill">—</span>
+</header>
+<main id="app"></main>
+
+<script src="config.js"></script>
+<script src="questionnaire.js"></script>
+<script>
+const CFG=window.SURVEY_CONFIG, QN=window.QUESTIONNAIRE, CS=QN.CS;
+const LIVE=!/YOUR-PROJECT-ID/.test(CFG.supabaseUrl);
+
+/* ---------- Server calls (Supabase REST, no library needed) ---------- */
+function hdr(extra){const k=CFG.supabaseAnonKey,h={apikey:k,...extra};if(!k.startsWith("sb_"))h.Authorization="Bearer "+k;return h}
+async function rpc(fn,body){
+  const r=await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}`,{method:"POST",headers:hdr({"Content-Type":"application/json"}),body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(`${fn}: ${r.status} ${await r.text()}`);return r.json();
+}
+async function uploadAudio(path,blob){
+  const r=await fetch(`${CFG.supabaseUrl}/storage/v1/object/audio/${path}`,{method:"POST",headers:hdr({"Content-Type":blob.type.split(";")[0]||"audio/webm","x-upsert":"false"}),body:blob});
+  if(r.ok)return true;
+  const t=await r.text(); if(r.status===409||/Duplicate|already exists/i.test(t))return true; // already uploaded earlier
+  throw new Error("audio: "+r.status+" "+t);
+}
+
+/* ---------- Local storage on the phone (IndexedDB) ---------- */
+let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("capi_ac263",1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("records",{keyPath:"uid"});d.createObjectStore("audio",{keyPath:"uid"})};
+  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+const store=(s,m="readonly")=>db.transaction(s,m).objectStore(s);
+const put=(s,v)=>new Promise((res,rej)=>{const r=store(s,"readwrite").put(v);r.onsuccess=res;r.onerror=()=>rej(r.error)});
+const del=(s,k)=>new Promise(res=>{const r=store(s,"readwrite").delete(k);r.onsuccess=res;r.onerror=res});
+const all=s=>new Promise(res=>{const r=store(s).getAll();r.onsuccess=()=>res(r.result)});
+const get=(s,k)=>new Promise(res=>{const r=store(s).get(k);r.onsuccess=()=>res(r.result)});
+
+/* ---------- Login ---------- */
+let me=JSON.parse(localStorage.getItem("me")||"null"); // {id,name,area,pin}
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function loginScreen(msg){
+  app.innerHTML=`<div class="card"><div class="sec">Vidhan Sabha 2027 · Allahabad South</div><h2>Interviewer login</h2>
+   ${LIVE?"":`<div class="note err">Server not configured yet (config.js). Running in practice mode: data stays on this phone.</div>`}
+   <label>Interviewer ID</label><input id="lid" autocapitalize="characters" value="${esc(localStorage.getItem("lastId")||"")}">
+   <label>6-digit PIN</label><input id="lpin" type="password" inputmode="numeric" maxlength="6">
+   ${msg?`<p class="err">${esc(msg)}</p>`:""}
+   <div class="btns"><button class="btn" id="lgo">Log in</button></div></div>`;
+  $("#lgo").onclick=async()=>{
+    const id=$("#lid").value.trim().toUpperCase(),pin=$("#lpin").value.trim();
+    if(!id||!/^\d{6}$/.test(pin))return loginScreen("Enter your ID and 6-digit PIN");
+    localStorage.setItem("lastId",id);
+    $("#lgo").disabled=true;$("#lgo").textContent="Checking…";
+    try{
+      let r;
+      if(!LIVE)r={id,name:id,area:""};
+      else if(navigator.onLine)r=await rpc("check_interviewer",{p_id:id,p_pin:pin});
+      else{ // offline: allow only if this phone has logged in before with the same PIN
+        const saved=JSON.parse(localStorage.getItem("offlineOK")||"{}");
+        r=saved[id]===await sha(id+pin)?{id,name:id,area:""}:null;
+        if(!r)return loginScreen("No internet. First login on this phone must be online.");
+      }
+      if(!r)return loginScreen("Wrong ID or PIN. After 10 wrong tries the ID is locked — ask your supervisor.");
+      me={...r,pin};localStorage.setItem("me",JSON.stringify(me));
+      const saved=JSON.parse(localStorage.getItem("offlineOK")||"{}");saved[id]=await sha(id+pin);localStorage.setItem("offlineOK",JSON.stringify(saved));
+      home();sync();
+    }catch(e){loginScreen("Could not reach server. Check internet and try again.")}
+  };
+}
+function logout(){if(cur)return;me=null;localStorage.removeItem("me");loginScreen()}
+
+/* ---------- GPS + audio ---------- */
+let gps=null,rec=null,chunks=[],recStart=0,wake=null;
+function startGps(){
+  if(!navigator.geolocation){setPill("pGps","No GPS","off");return}
+  navigator.geolocation.watchPosition(p=>{
+    gps={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy),t:new Date(p.timestamp).toISOString()};
+    setPill("pGps",`GPS ±${gps.acc}m`,gps.acc<=CFG.maxGpsAccuracyM?"on":"warn");
+  },()=>setPill("pGps","GPS off","off"),{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+}
+async function startAudio(){
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+    const mt=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+    rec=new MediaRecorder(s,mt?{mimeType:mt,audioBitsPerSecond:24000}:{});
+    chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.start(5000);recStart=Date.now();setPill("pRec",'<span class="rec"></span>REC',"off");return true;
+  }catch(e){setPill("pRec","Mic blocked","off");return false}
+}
+function stopAudio(){return new Promise(res=>{
+  if(!rec||rec.state==="inactive")return res(null);
+  rec.onstop=()=>{const b=new Blob(chunks,{type:(rec.mimeType||"audio/webm").split(";")[0]});rec.stream.getTracks().forEach(t=>t.stop());rec=null;setPill("pRec","Audio —","");res(b)};
+  rec.stop()})}
+async function keepAwake(){try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cur)keepAwake()});
+function setPill(id,html,cls){const e=document.getElementById(id);e.innerHTML=html;e.className="pill "+(cls||"")}
+
+/* ---------- Home ---------- */
+const $=s=>document.querySelector(s),app=$("#app");
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+// Option label → HTML: [[icon]] becomes the symbol drawing, a second line is shown smaller (English).
+function lbl(l){const t=String(l),icons=[...t.matchAll(/\[\[(\w+)\]\]/g)].map(m=>`<img class="sym" src="sym/${m[1]}.svg" alt="">`).join("");
+  const [h,...rest]=t.replace(/\[\[\w+\]\]/g,"").split("\n");return icons+`<span class="lbl">${esc(h)}${rest.length?`<span class="en">${esc(rest.join(" "))}</span>`:""}</span>`}
+const today=()=>new Date().toLocaleDateString("en-CA");
+let cur=null;
+async function home(){
+  cur=null;
+  const R=(await all("records")).filter(r=>r.interviewer===me.id);
+  const T=R.filter(r=>r.start.slice(0,10)===new Date().toISOString().slice(0,10)||new Date(r.start).toLocaleDateString("en-CA")===today());
+  const pend=R.filter(r=>!r.synced).length;
+  app.innerHTML=`<div class="card"><div class="sec">Logged in · ${esc(me.id)}</div><h2>नमस्ते ${esc(me.name)}</h2>
+   <div class="kpis"><div class="kpi"><b>${T.filter(r=>r.status==="complete").length}</b><span>complete today</span></div>
+   <div class="kpi"><b>${T.filter(r=>r.status==="screenout").length}</b><span>screened out</span></div>
+   <div class="kpi"><b>${pend}</b><span>waiting to upload</span></div></div>
+   <div class="note">Before each interview: introduce yourself and the survey, and tell the respondent the interview is recorded for quality checks. Keep the screen on — many phones stop recording when the screen locks.</div>
+   <div class="btns"><button class="btn" id="go">Start interview</button></div>
+   <div class="btns"><button class="btn alt" id="sy">Upload now</button><button class="btn alt" id="lo">Log out</button></div>
+   <p class="small" id="syncMsg"></p></div>`;
+  $("#go").onclick=startInterview;
+  $("#sy").onclick=()=>sync(true);
+  $("#lo").onclick=()=>{if(pend&&!confirm(pend+" interviews are not uploaded yet. They stay on this phone. Log out?"))return;logout()};
+}
+
+/* ---------- Interview ---------- */
+async function startInterview(){
+  if(!gps&&!confirm("GPS has no fix yet. Wait a few seconds outdoors, or continue (interview will be flagged)?"))return;
+  const ok=await startAudio();
+  if(!ok&&!confirm("Microphone is blocked. Audio is required for a valid interview. Continue anyway (will be flagged)?"))return;
+  keepAwake();
+  const b=QN.buildQuestions(true);
+  const rnd=Math.random().toString(36).slice(2,5);
+  cur={uid:`${me.id}-${Date.now().toString(36)}${rnd}`.toUpperCase(),start:new Date().toISOString(),Q:b.Q,order:b.order,ans:{},idx:0,gpsStart:gps,hist:[]};
+  render();
+}
+const visible=q=>!q.show||q.show(cur.ans);
+const isExcl=(q,k)=>QN.CS.some(c=>c[0]===k)||(q.exclusive||[]).includes(k);
+// Extra input under a chosen option: written name/verbatim, or a party pick.
+function extraHTML(q,list,sel){
+  const chosen=Array.isArray(sel)?sel:(sel?[sel]:[]);let h="";
+  list.forEach(([k,l,e])=>{if(!e||!chosen.includes(k))return;
+    if(e==="text")h+=`<input class="xtra" data-x="${q.id}_t${k}" placeholder="${esc(QN.short(l))}: लिखें" value="${esc(cur.ans[q.id+"_t"+k])}">`;
+    if(e==="party")h+=`<select class="xtra" data-x="${q.id}_party"><option value="">— पार्टी चुनें —</option>${QN.P_PICK.map(([pk,pl])=>`<option value="${pk}" ${cur.ans[q.id+"_party"]===pk?"selected":""}>${esc(QN.short(pl))}</option>`).join("")}</select>`+(cur.ans[q.id+"_party"]&&cur.ans[q.id+"_party"]===QN.P_OTHER?`<input class="xtra" data-x="${q.id}_party_t" placeholder="पार्टी का नाम लिखें" value="${esc(cur.ans[q.id+"_party_t"])}">`:"");
+  });return h}
+function render(){
+  const q=cur.Q[cur.idx],a=cur.ans;
+  if(!cur.gpsStart&&gps)cur.gpsStart=gps;
+  const text=q.textFn?q.textFn(a,cur.Q):q.text,note=q.noteFn?q.noteFn(a):q.note;
+  const optHTML=(name,list,sel,multi)=>list.map(([k,l])=>`<div class="opt ${(multi?(sel||[]).includes(k):sel===k)?"sel":""}" data-n="${name}" data-k="${k}" data-m="${multi?1:0}"><span class="k">${k}</span>${lbl(l)}</div>`).join("");
+  const list=QN.fullOptions(q,a);let body="";
+  if(q.type==="single"||q.type==="multi"){
+    if(q.secret)body+=`<button class="btn alt" id="ballot" style="width:100%;margin:4px 0 8px">🔒 गुप्त मतपत्र — उत्तरदाता खुद चुनें</button>`;
+    if(q.secret&&a[q.id+"_secret"]==="1"&&a[q.id])body+=`<div class="note">उत्तरदाता ने गुप्त रूप से जवाब दे दिया है। आगे बढ़ें।</div>`;
+    else body+=optHTML(q.id,list,a[q.id],q.type==="multi")+extraHTML(q,list,a[q.id]);
+    if(q.prompt)body+=`<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="prm" style="width:auto" ${a[q.id+"_prompted"]==="1"?"checked":""}> विकल्प पढ़कर सुझाया गया (prompted)</label>`;
+  }
+  else if(q.type==="select")body=`<select id="sel"><option value="">— चुनें —</option>${list.map(([k,l])=>`<option value="${k}" ${a[q.id]===k?"selected":""}>${esc(QN.plain(l))}</option>`).join("")}</select>`+extraHTML(q,list,a[q.id]);
+  else if(q.type==="text")body=`<input id="txt" value="${esc(a[q.id])}">`+(q.noCS||!QN.ALLOW_CS?"":optHTML(q.id,QN.CS,a[q.id+"_cs"],false));
+  else if(q.type==="tel")body=`<input id="txt" type="tel" inputmode="numeric" maxlength="10" value="${esc(a[q.id])}">`;
+  else if(q.type==="number")body=`<input id="txt" type="number" inputmode="numeric" value="${esc(a[q.id])}">`;
+  else if(q.type==="area"){const LOC=window.LISTS.localities,lv=a[q.id+"_locality"],inList=LOC.includes(lv),isOth=a[q.id+"_locsel"]==="OTH";
+    body=optHTML(q.id,q.options,a[q.id],false)+`<select id="locsel"><option value="">— मोहल्ला चुनें / Locality —</option>${LOC.map(l=>`<option ${inList&&lv===l?"selected":""}>${esc(l)}</option>`).join("")}<option value="OTH" ${isOth?"selected":""}>अन्य (Other) — लिखें</option></select>`+
+    (isOth?`<input id="loc" placeholder="मोहल्ले का नाम लिखें" value="${esc(inList?"":lv)}">`:"")+`<input id="sector" placeholder="सेक्टर / Sector" value="${esc(a[q.id+"_sector"])}"><input id="booth" inputmode="numeric" placeholder="बूथ नंबर / Booth number" value="${esc(a[q.id+"_booth"])}">`;}
+  else if(q.type==="grid")body=q.items.map(([iid,lab,sc])=>`<div class="grid-item"><div class="lab">${esc(lab)}</div><div class="row">${optHTML(iid,[...(sc||q.scale),...(QN.ALLOW_CS?[["98","कह नहीं सकते"]]:[])],a[iid],false)}</div></div>`).join("");
+  app.innerHTML=`<div class="prog"><i style="width:${Math.round(100*cur.idx/cur.Q.length)}%"></i></div>
+   <div class="card"><div class="sec">${esc(q.sec)} · ${esc(q.id)}</div><div class="q">${esc(text)}</div>${note?`<div class="note">${esc(note)}</div>`:""}${body}
+   <div class="btns"><button class="btn alt" id="back" ${cur.hist.length?"":"disabled"}>Back</button><button class="btn" id="next">Next</button></div></div>
+   <div class="small">${esc(cur.uid)} · ${Math.round((Date.now()-Date.parse(cur.start))/60000)} min · <a class="link" id="abort">Abandon interview</a></div>`;
+  app.querySelectorAll(".opt").forEach(el=>el.onclick=()=>{
+    const n=el.dataset.n,k=el.dataset.k;saveInputs(q);
+    if(el.dataset.m==="1"){let v=a[n]||[];if(isExcl(q,k))v=v.includes(k)?[]:[k];else{v=v.filter(x=>!isExcl(q,x));v=v.includes(k)?v.filter(x=>x!==k):(v.length<q.max?[...v,k]:v)}a[n]=v}
+    else if(q.type==="text")a[q.id+"_cs"]=a[q.id+"_cs"]===k?undefined:k;
+    else a[n]=k;
+    render()});
+  $("#sel")&&($("#sel").onchange=e=>{saveInputs(q);a[q.id]=e.target.value;render()});
+  $("#locsel")&&($("#locsel").onchange=()=>{saveInputs(q);render()});
+  app.querySelectorAll("select.xtra").forEach(s=>s.onchange=()=>{saveInputs(q);render()});
+  $("#ballot")&&($("#ballot").onclick=()=>{saveInputs(q);secretBallot(q)});
+  $("#back").onclick=()=>{saveInputs(q);cur.idx=cur.hist.pop();render()};
+  $("#next").onclick=()=>next(q);
+  $("#abort").onclick=async()=>{if(!confirm("Abandon this interview? Nothing will be saved."))return;await stopAudio();cur=null;home()};
+}
+// Secret ballot: respondent picks on their own; the screen never shows the choice back.
+function secretBallot(q){
+  const list=QN.fullOptions(q,cur.ans);
+  app.innerHTML=`<div class="card" style="background:#1d1d1b;color:#fff;border:0"><h2 style="color:#fff">गुप्त मतपत्र</h2>
+   <div class="q" style="color:#fff">${esc(q.text)}</div><p class="small" style="color:#ccc">अपनी पसंद पर टैप करें। आपका जवाब किसी को नहीं दिखेगा।</p>
+   ${list.map(([k,l])=>`<div class="opt bal" data-k="${k}" style="background:#fff;color:#1d1d1b;font-size:19px;font-weight:600;padding:14px;line-height:1.35">${lbl(String(l).split(" — ")[0])}</div>`).join("")}</div>`;
+  app.querySelectorAll(".bal").forEach(el=>el.onclick=()=>{cur.ans[q.id]=el.dataset.k;cur.ans[q.id+"_secret"]="1";
+    app.innerHTML=`<div class="card"><h2>✓ धन्यवाद</h2><p>आपका जवाब दर्ज हो गया है। कृपया टैबलेट सर्वेयर को लौटा दें।</p><div class="btns"><button class="btn" id="ret">सर्वेयर: आगे बढ़ें</button></div></div>`;
+    $("#ret").onclick=()=>next(q)});
+}
+function saveInputs(q){const a=cur.ans;
+  if($("#txt"))a[q.id]=$("#txt").value.trim();
+  app.querySelectorAll(".xtra").forEach(x=>a[x.dataset.x]=x.value.trim());
+  if($("#prm"))a[q.id+"_prompted"]=$("#prm").checked?"1":undefined;
+  if($("#locsel")){const v=$("#locsel").value;a[q.id+"_locsel"]=v==="OTH"?"OTH":(v?"LIST":undefined);
+    a[q.id+"_locality"]=v==="OTH"?($("#loc")?$("#loc").value.trim():""):v;a[q.id+"_sector"]=$("#sector").value.trim();a[q.id+"_booth"]=$("#booth").value.trim()}}
+function validate(q){const a=cur.ans,v=a[q.id];
+  if(q.type==="grid")return q.items.every(([i])=>a[i])||"हर पंक्ति का जवाब दें";
+  if(q.type==="area")return !!(v&&a[q.id+"_locality"]&&a[q.id+"_booth"])||"क्षेत्र चुनें, मोहल्ला चुनें/लिखें और बूथ नंबर लिखें";
+  if(q.type==="text")return (q.noCS||!QN.ALLOW_CS)?(!!v||"यह जवाब अनिवार्य है"):(!!(v||a[q.id+"_cs"])||"जवाब लिखें या 'कह नहीं सकते' चुनें");
+  if(q.type==="tel")return ((q.optional&&!v)||/^[6-9]\d{9}$/.test(v||""))||"सही 10 अंकों का मोबाइल नंबर लिखें (अनिवार्य)";
+  if(q.type==="number"){const n=+v;return !!(v&&n>=q.min&&n<=q.max)||`उम्र ${q.min}–${q.max} के बीच लिखें`}
+  if(q.type==="multi"&&!(v&&v.length))return "कम से कम एक जवाब चुनें";
+  if(!v||(Array.isArray(v)&&!v.length))return "जवाब चुनें";
+  const list=QN.fullOptions(q,a),chosen=Array.isArray(v)?v:[v];
+  if(a[q.id+"_secret"]==="1")return true; // secret ballot: no follow-up name, the interviewer must not see the choice
+  for(const [k,l,e] of list){if(!chosen.includes(k))continue;
+    if(e==="text"&&!a[q.id+"_t"+k])return `“${QN.short(l)}” के लिए नाम/जवाब लिखें`;
+    if(e==="party"){if(!a[q.id+"_party"])return "पार्टी चुनें";if(a[q.id+"_party"]===QN.P_OTHER&&!a[q.id+"_party_t"])return "पार्टी का नाम लिखें"}}
+  return true}
+function next(q){
+  saveInputs(q);const ok=validate(q);if(ok!==true){alert(ok);render();return}
+  if(q.screenOut&&q.screenOut(cur.ans[q.id]))return finish("screenout",q.id);
+  cur.hist.push(cur.idx);let i=cur.idx+1;while(i<cur.Q.length&&!visible(cur.Q[i]))i++;
+  if(i>=cur.Q.length)return finish("complete");
+  cur.idx=i;render();window.scrollTo(0,0)}
+async function finish(status,outAt){
+  let audio=await stopAudio();try{wake?.release()}catch(e){}
+  const refused=cur.ans.S1!=="1"; // consent (S1) not given — refused, or screened out before S1
+  if(refused)audio=null; // no consent: the recording is discarded, never stored
+  const end=new Date().toISOString();
+  // keep only answers on the route actually taken (Back can change the route)
+  const ans={},taken=new Set([...cur.hist,cur.idx]);
+  cur.Q.forEach((q,i)=>{if(!taken.has(i)||!visible(q))return;
+    Object.keys(cur.ans).forEach(k=>{if(k===q.id||(k.startsWith(q.id+"_")&&!cur.Q.some(z=>z.id===k))||(q.items||[]).some(([x])=>x===k))if(cur.ans[k]!==undefined&&cur.ans[k]!=="")ans[k]=cur.ans[k]})});
+  if(cur.Q.find(q=>q.id==="Q12a")&&ans.Q12a)ans.Q12a_name=QN.prefName(ans);
+  const ext=audio?(audio.type.includes("mp4")?"m4a":audio.type.includes("ogg")?"ogg":"webm"):"";
+  const r={uid:cur.uid,interviewer:me.id,status,start:cur.start,end,durationSec:Math.round((Date.parse(end)-Date.parse(cur.start))/1000),
+    gpsStart:cur.gpsStart,gpsEnd:gps,audioPath:audio?`${cur.start.slice(0,10)}/${cur.uid}.${ext}`:null,audioBytes:audio?audio.size:0,audioType:audio?audio.type:"",
+    order:cur.order,answers:ans,screenOutCode:status==="screenout"?outAt:null,device:navigator.userAgent.slice(0,150),synced:false,audioUploaded:false};
+  await put("records",r);if(audio)await put("audio",{uid:r.uid,blob:audio});
+  cur=null;
+  const msg={S1:"इंटरव्यू से मना किया",S2:"रिकॉर्डिंग से मना किया",Q1a:"इस क्षेत्र में नहीं रहते",Q1b:"वोटर लिस्ट में नाम नहीं",Q1c:"वोटर लिस्ट में नाम नहीं (कारण दर्ज)",Q2c:"18 से कम उम्र"}[outAt];
+  app.innerHTML=`<div class="card"><h2>${status==="complete"?"✓ इंटरव्यू सेव हो गया":"इंटरव्यू समाप्त: "+esc(msg)}</h2>
+   <p class="small">${Math.round(r.durationSec/60)} min · GPS ${r.gpsStart?("±"+r.gpsStart.acc+"m"):"<span class=err>missing</span>"} · audio ${audio?Math.round(audio.size/1024)+" KB":(refused?"not kept (no consent)":"<span class=err>missing</span>")}</p>
+   <div class="btns"><button class="btn" id="again">Next interview</button><button class="btn alt" id="hm">Home</button></div></div>`;
+  $("#again").onclick=startInterview;$("#hm").onclick=home;
+  sync();
+}
+
+/* ---------- Upload queue ---------- */
+let syncing=false;
+async function updateSyncPill(){if(!db)return;const n=(await all("records")).filter(r=>!r.synced).length;
+  if(!navigator.onLine)setPill("pSync",`Offline · ${n} waiting`,"off");else setPill("pSync",n?`${n} to upload`:"All uploaded",n?"warn":"on")}
+async function sync(manual){
+  if(syncing||!me)return;
+  if(!LIVE){if(manual)alert("Practice mode: server not configured.");return updateSyncPill()}
+  if(!navigator.onLine){if(manual)alert("No internet. Interviews are safe on this phone and will upload later.");return updateSyncPill()}
+  syncing=true;let done=0,fail="";
+  try{
+    for(const r of (await all("records")).filter(x=>!x.synced&&x.interviewer===me.id)){
+      try{
+        if(r.audioPath&&!r.audioUploaded){const au=await get("audio",r.uid);if(au){await uploadAudio(r.audioPath,au.blob)}r.audioUploaded=true;await put("records",r)}
+        const res=await rpc("submit_interview",{p_id:me.id,p_pin:me.pin,p_record:r});
+        if(res===null){fail="PIN rejected — log out and log in again.";break}
+        r.synced=true;r.syncedAt=new Date().toISOString();await put("records",r);await del("audio",r.uid);done++;
+      }catch(e){fail="Upload interrupted — will retry automatically.";break}
+    }
+  }finally{syncing=false}
+  updateSyncPill();
+  const m=$("#syncMsg");if(m)m.innerHTML=fail?`<span class="err">${esc(fail)}</span>`:(done?`Uploaded ${done}.`:"");
+  if(manual&&!fail&&!done)alert("Nothing to upload.");
+  if(!cur&&$("#go"))home().then(()=>{const m2=$("#syncMsg");if(m2&&fail)m2.innerHTML=`<span class="err">${esc(fail)}</span>`});
+}
+addEventListener("online",()=>sync());addEventListener("offline",updateSyncPill);
+setInterval(()=>{if(!cur)sync()},90000);
+
+/* ---------- Boot ---------- */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+navigator.storage?.persist?.();
+openDB().then(()=>{startGps();updateSyncPill();if(me)home().then(()=>sync());else loginScreen()});
+</script>
+</body>
+</html>

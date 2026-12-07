@@ -1,0 +1,6 @@
+// Cloudflare deploy settings: serves the static files in ./app as the "curly-poetry-eb9d" Worker.
+{
+  "name": "curly-poetry-eb9d",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./app" }
+}
