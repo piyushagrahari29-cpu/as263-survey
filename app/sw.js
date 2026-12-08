@@ -1,5 +1,5 @@
 // Keeps the field app working with no internet. Bump VERSION whenever you change any app file.
-const VERSION = "ac263-v24";
+const VERSION = "ac263-v25";
 const FILES = ["./", "config.js", "questionnaire.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   ...["lotus","cycle","hand","elephant","kettle","kite","nota","person"].map(n => `sym/${n}.svg`)];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });

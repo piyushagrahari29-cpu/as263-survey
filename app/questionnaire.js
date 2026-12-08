@@ -18,10 +18,10 @@ window.LISTS = {
     "नैनी दादरी","सदियापुर","जहांगीराबाद","आजाद स्क्वायर","चक दोंदी","नारायण सिंह नगर","दायराशाह","सिविल लाइन","अरैल","चौक गंगादास","दरियाबाद भाग द्वितीय"],
 
   // PLACEHOLDER — replace with the backend caste list (all Hindu and Muslim castes of the seat). Keep order fixed once fieldwork starts.
-  castes: ["ब्राह्मण","ठाकुर/क्षत्रिय","कायस्थ","वैश्य – केसरवानी","वैश्य – अग्रहरि","वैश्य – अन्य","यादव","कुर्मी/पटेल","मौर्य/कुशवाहा","निषाद/केवट/मल्लाह","पाल/गड़रिया","प्रजापति","अन्य पिछड़ी (हिंदू)","जाटव/चमार","पासी","धोबी","अन्य अनुसूचित जाति","अंसारी","कुरैशी","शेख","पठान","अन्य मुस्लिम","ईसाई/सिख/अन्य"],
+  castes: ["ब्राह्मण","ठाकुर/क्षत्रिय","कायस्थ","वैश्य – केसरवानी","वैश्य – अग्रहरि","वैश्य – अन्य","यादव","कुर्मी/पटेल","मौर्य/कुशवाहा","निषाद/केवट/मल्लाह","पाल/गड़रिया","प्रजापति","अन्य पिछड़ी (हिंदू)","जाटव/चमार","पासी","धोबी","अन्य अनुसूचित जाति","अंसारी","कुरैशी","शेख","पठान","अन्य मुस्लिम","ईसाई/सिख/अन्य","खत्री/पंजाबी","भूमिहार","बंगाली"],
 
   // Fill before fieldwork (PDF leaves these open). Empty = shown as a [bracket] placeholder.
-  scenario: { Q12c_party:"", Q12d_party:"", Q12e_party:"", Q12k_name:"" }
+  scenario: { Q12c_party:"", Q12e_party:"" }
 };
 
 (function(){
@@ -32,23 +32,26 @@ const YN=[["1","हाँ (Yes)"],["2","नहीं (No)"]];
 // List P — used in every forward-looking party question (Q5, Q7, Q8, Q12 scenarios, "anyone from a party").
 // Label format: [[icon]] = election-symbol drawing in sym/; line 1 Hindi, line 2 English.
 // NDA constituents in UP as reported Dec 2026: BJP, Apna Dal (Sonelal), RLD, NISHAD Party, SBSP.
+// 8 Dec: ASP (Kanshi Ram) and AIMIM in alliance → one option (code 4). Code 5 retired.
 const P=[
   ["1","[[lotus]]राष्ट्रीय जनतांत्रिक गठबंधन (NDA): भाजपा, अपना दल (सोनेलाल), राष्ट्रीय लोक दल, निषाद पार्टी, सुभासपा\nNational Democratic Alliance: BJP, Apna Dal (Sonelal), RLD, NISHAD Party, SBSP · चिह्न: कमल / Symbol: Lotus"],
   ["2","[[cycle]][[hand]]इंडिया गठबंधन (INDIA): समाजवादी पार्टी + कांग्रेस\nINDIA alliance: Samajwadi Party + Indian National Congress · चिह्न: साइकिल, हाथ / Symbol: Cycle, Hand"],
   ["3","[[elephant]]बहुजन समाज पार्टी (BSP)\nBahujan Samaj Party · चिह्न: हाथी / Symbol: Elephant"],
-  ["4","[[kettle]]आज़ाद समाज पार्टी (कांशी राम) (ASP-KR)\nAazad Samaj Party (Kanshi Ram) · चिह्न: केतली / Symbol: Kettle"],
-  ["5","[[kite]]ऑल इंडिया मजलिस-ए-इत्तेहादुल मुस्लिमीन (AIMIM)\nAll India Majlis-e-Ittehadul Muslimeen · चिह्न: पतंग / Symbol: Kite"],
+  ["4","[[kettle]][[kite]]आसपा (कांशी राम) + एआईएमआईएम गठबंधन (ASP-KR + AIMIM)\nAazad Samaj Party (Kanshi Ram) + All India Majlis-e-Ittehadul Muslimeen · चिह्न: केतली, पतंग / Symbol: Kettle, Kite"],
   ["6","[[person]]निर्दलीय (Independent) — नाम लिखें","text"],
   ["7","[[nota]]नोटा: इनमें से कोई नहीं (NOTA)\nNone of the Above"],
   ["8","अभी तय नहीं (Undecided)"],
   ["9","अन्य (Other) — नाम लिखें","text"]];
-const P_PICK=P.filter(x=>["1","2","3","4","5","9"].includes(x[0])); // parties a respondent can mean by "anyone from [party]"
+const P_PICK=P.filter(x=>["1","2","3","4","9"].includes(x[0])); // parties a respondent can mean by "anyone from [party]"
 const P_OTHER="9";
 const C=[["1","नंद गोपाल गुप्ता 'नंदी'"],["2","अभिलाषा गुप्ता"],["3","गणेश केसरवानी"],["4","शशांक त्रिपाठी"],["5","विदुप अग्रहरि"],
+         ["9","नीरज त्रिपाठी (भाजपा)"],["10","रईस चंद्र शुक्ला (भाजपा)"],["11","योगेश शुक्ला (भाजपा)"],["12","डॉ. कीर्तिका अग्रवाल (भाजपा)"],["13","अवधेश चंद्र गुप्ता (भाजपा)"],
+         ["14","हाजी परवेज़ अहमद टंकी (सपा)"],["15","बब्बन दूबे (सपा)"],["16","मोहम्मद शरीक (सपा)"],["17","संदीप गुप्ता अग्रहरि (सपा)"],["18","मोहम्मद तहज़ीब अली (सपा)"],
+         ["19","एडवोकेट तारिक अनवर अंसारी (सपा)"],["20","विजय मिश्रा (कांग्रेस)"],["21","समीर प्रताप सिंह (कांग्रेस)"],["22","देवेन्द्र मिश्र नगरहा (बसपा)"],["23","हाजी सलामत उल्लाह (एआईएमआईएम)"],
          ["6","[पार्टी] का कोई भी (Anyone from a party) — पार्टी चुनें","party"],["7","अन्य (Other) — नाम लिखें","text"],["8","कोई नहीं (None)"]];
 const ISSUES=[["1","महंगाई (Price rise)"],["2","बेरोज़गारी (Unemployment)"],["3","सड़क/गलियाँ (Roads)"],["4","पीने का पानी (Drinking water)"],["5","नाली/जलभराव (Drainage)"],["6","सफ़ाई/कूड़ा (Sanitation)"],["7","बिजली (Electricity)"],
          ["8","ट्रैफ़िक/जाम (Traffic)"],["9","कानून-व्यवस्था/सुरक्षा (Law and order)"],["10","स्वास्थ्य सेवाएँ (Health)"],["11","शिक्षा/स्कूल (Education)"],["12","भ्रष्टाचार (Corruption)"],["13","आवास/पट्टा (Housing)"],
-         ["14","व्यापार में मंदी (Business slowdown)"],["15","अन्य (Other) — शब्दशः लिखें","text"],["97","कोई समस्या नहीं (No problem)"]];
+         ["14","व्यापार में मंदी (Business slowdown)"],["16","सरकारी भर्ती (Government recruitment)"],["17","हाउस टैक्स ओटीएस (House tax OTS)"],["15","अन्य (Other) — शब्दशः लिखें","text"],["97","कोई समस्या नहीं (No problem)"]];
 const SAT=[["1","बहुत संतुष्ट (Very satisfied)"],["2","कुछ हद तक संतुष्ट (Somewhat satisfied)"],["3","कुछ हद तक असंतुष्ट (Somewhat dissatisfied)"],["4","बहुत असंतुष्ट (Very dissatisfied)"]];
 // Past vote (Q13b/d): parties as they contested in 2022 and 2024, with symbols. Codes unchanged.
 const PASTV=[["1","[[lotus]]भारतीय जनता पार्टी (BJP)\nBharatiya Janata Party · चिह्न: कमल / Symbol: Lotus"],["2","[[cycle]]समाजवादी पार्टी (SP)\nSamajwadi Party · चिह्न: साइकिल / Symbol: Cycle"],
@@ -93,7 +96,7 @@ function buildQuestions(rotate=true){
     {...sc("Q12j","Scenario: SP and Congress contest separately","“अगर सपा और कांग्रेस का गठबंधन न हो और दोनों अलग-अलग उम्मीदवार उतारें, तो आप किसे वोट देंगे?”",""),
       options:[P[0],["21","[[cycle]]समाजवादी पार्टी (SP)\nSamajwadi Party · चिह्न: साइकिल / Symbol: Cycle"],["22","[[hand]]भारतीय राष्ट्रीय कांग्रेस (INC)\nIndian National Congress · चिह्न: हाथ / Symbol: Hand"],...P.slice(2)],
       note:"खुलकर पूछें। इस स्थिति में सपा (21) और कांग्रेस (22) अलग-अलग हैं।"},
-    sc("Q12k","Scenario: AIMIM fields a candidate",`“अगर एआईएमआईएम इस सीट से ${fill("Q12k_name","[नाम]")} को उम्मीदवार बनाए, तो आप किसे वोट देंगे?”`,`${fill("Q12k_name","[नाम]")} (एआईएमआईएम)`)
+    sc("Q12k","Scenario: AIMIM fields a strong Muslim candidate","“अगर एआईएमआईएम से कोई मज़बूत मुस्लिम प्रत्याशी चुनाव लड़े, तो आप किसे वोट देंगे?”","एआईएमआईएम का मज़बूत मुस्लिम प्रत्याशी")
   ];
   const picked=rotate?shuffle(pool).slice(0,4):pool; // 4 of 7, random order (all 7 in the codebook)
 
@@ -144,10 +147,10 @@ function buildQuestions(rotate=true){
     {id:"Q6b",label:"Preferred MLA within the chosen party",sec:"ग · वोट का इरादा",type:"single",cs:true,show:a=>a.Q6==="6",options:C.filter(x=>x[0]!=="6"),
       text:"“उस पार्टी में से आप किसे विधायक देखना चाहेंगे?”"},
     {id:"Q7",label:"Who will win this seat (expectation)",sec:"ग · वोट का इरादा",type:"single",cs:true,
-      options:[...P.filter(x=>!["7","8"].includes(x[0])).map(([k,l,e])=>["P"+k,"पार्टी: "+l,e]),...C.filter(x=>["1","2","3","4","5","7"].includes(x[0])).map(([k,l,e])=>["C"+k,"उम्मीदवार: "+l,e])],
+      options:[...P.filter(x=>!["7","8"].includes(x[0])).map(([k,l,e])=>["P"+k,"पार्टी: "+l,e]),...C.filter(x=>!["6","8"].includes(x[0])).map(([k,l,e])=>["C"+k,"उम्मीदवार: "+l,e])],
       text:"“आपके हिसाब से इस बार इलाहाबाद दक्षिण सीट से कौन जीतेगा?”",note:"यहाँ उनकी पसंद नहीं, उनका अनुमान पूछा जा रहा है। पार्टी या उम्मीदवार, जो भी बताएँ।"},
     {id:"Q8",label:"Who will form UP government in 2027",sec:"ग · वोट का इरादा",type:"single",cs:true,
-      options:P.filter(x=>["1","2","3","4","5","9"].includes(x[0])),
+      options:P.filter(x=>["1","2","3","4","9"].includes(x[0])),
       text:"“आपके हिसाब से 2027 में उत्तर प्रदेश में किसकी सरकार बनेगी?”",note:"खुलकर पूछें। नेता का नाम आए (जैसे योगी, अखिलेश) तो उसकी पार्टी में कोड करें।"},
     // 7 Dec: "did you vote?" filters (Q13a, Q13c) removed — party asked directly, with "did not vote" as an option.
     {id:"Q13b",label:"Party voted 2022 Vidhan Sabha",sec:"छ · पिछला वोट",type:"single",options:PASTV,
@@ -179,7 +182,6 @@ function buildQuestions(rotate=true){
       note:"पहले एक बार पढ़ें: “अब मैं कुछ ऐसी स्थितियाँ बताऊँगा/बताऊँगी जो चुनाव से पहले बन सकती हैं। हर स्थिति के बाद बताइए कि आप किसे वोट देंगे।” नाम ज़रूर पढ़ें।"},
     sc("Q12b","Scenario: Nandi independent, BJP fields another",`“अगर भाजपा किसी और को टिकट दे और वर्तमान विधायक ${MLA} निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”`,`${MLA} (निर्दलीय)`),
     sc("Q12c","Scenario: Abhilasha Gupta instead of Nandi",`“अगर ${MLA} की जगह अभिलाषा गुप्ता ${fill("Q12c_party","[पार्टी]")} से इस सीट से चुनाव लड़ें, तो आप किसे वोट देंगे?”`,`अभिलाषा गुप्ता (${fill("Q12c_party","[पार्टी]")})`),
-    sc("Q12d","Scenario: Mayor Ganesh Kesarwani contests",`“अगर प्रयागराज के महापौर गणेश केसरवानी ${fill("Q12d_party","[पार्टी]")} से इस सीट पर विधायक का चुनाव लड़ें, तो आप किसे वोट देंगे?”`,`गणेश केसरवानी (${fill("Q12d_party","[पार्टी]")})`),
     ...picked,
     // ---------- ज · Closing ----------
     {id:"Q15",label:"Consent to re-contact for checking",sec:"ज · समापन",type:"single",options:YN,
