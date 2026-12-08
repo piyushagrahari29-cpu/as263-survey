@@ -45,6 +45,18 @@ label{font-size:13px;color:var(--mut)}
 a.link{color:var(--acc);font-size:14px}
 .sym{width:34px;height:34px;vertical-align:middle;margin-right:6px;flex:none}
 .opt .lbl{display:block}.opt .en{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.stop{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:#fff}
+.stop.done{background:#f0fdf4;border-color:#bbf7d0}
+.stop .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.stop .no{font-weight:800;color:var(--acc);font-size:20px;margin-right:6px}
+.stop .meta{font-size:14px;color:var(--mut);margin:4px 0}
+.stop .big{font-size:22px;font-weight:700}
+.stop a.mp{display:inline-block;font-size:14px;color:#1d4ed8;margin:2px 10px 2px 0}
+.stop .btn{padding:11px;font-size:16px;margin-top:8px}
+.days{display:flex;gap:6px;overflow-x:auto;margin:6px 0}
+.days button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:14px}
+.days button.act{background:var(--acc);color:#fff;border-color:var(--acc)}
+details.rules{font-size:14px;color:var(--mut);margin:8px 0}details.rules li{margin:4px 0}
 .rec{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:4px;animation:bl 1s infinite}
 @keyframes bl{50%{opacity:.2}}
 </style>
@@ -60,6 +72,7 @@ a.link{color:var(--acc);font-size:14px}
 
 <script src="config.js"></script>
 <script src="questionnaire.js"></script>
+<script src="routes.js"></script>
 <script>
 const CFG=window.SURVEY_CONFIG, QN=window.QUESTIONNAIRE, CS=QN.CS;
 const LIVE=!/YOUR-PROJECT-ID/.test(CFG.supabaseUrl);
@@ -155,26 +168,60 @@ function lbl(l){const t=String(l),icons=[...t.matchAll(/\[\[(\w+)\]\]/g)].map(m=
   const [h,...rest]=t.replace(/\[\[\w+\]\]/g,"").split("\n");return icons+`<span class="lbl">${esc(h)}${rest.length?`<span class="en">${esc(rest.join(" "))}</span>`:""}</span>`}
 const today=()=>new Date().toLocaleDateString("en-CA");
 let cur=null;
+// ---- Route plan (routes.js): which stops this surveyor covers on which day ----
+const myEnum=()=>Object.keys(window.ENUM_MAP||{}).find(k=>window.ENUM_MAP[k]===me.id);
+const myStops=()=>(window.ROUTES||[]).filter(s=>s.e===myEnum());
+const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+const fmtDay=d=>new Date(d+"T00:00:00").toLocaleDateString("hi-IN",{day:"numeric",month:"short",weekday:"short"});
+let routeDay=null,lastStop=null;
 async function home(){
   cur=null;
   const R=(await all("records")).filter(r=>r.interviewer===me.id);
-  const T=R.filter(r=>r.start.slice(0,10)===new Date().toISOString().slice(0,10)||new Date(r.start).toLocaleDateString("en-CA")===today());
+  const T=R.filter(r=>new Date(r.start).toLocaleDateString("en-CA")===today());
   const pend=R.filter(r=>!r.synced).length;
+  const mine=myStops(),days=[...new Set(mine.map(s=>s.date))].sort();
+  if(!routeDay||!days.includes(routeDay))routeDay=days.includes(today())?today():(days.find(d=>d>today())||days[days.length-1]);
+  const doneAt=id=>R.filter(r=>r.status==="complete"&&r.answers?.Q2a_stop===id).length;
+  const dayStops=mine.filter(s=>s.date===routeDay).sort((a,b)=>a.o-b.o);
+  const dayTarget=dayStops.reduce((t,s)=>t+s.n,0),dayDone=dayStops.reduce((t,s)=>t+Math.min(doneAt(s.stop),s.n),0);
+  const route=!mine.length?`<div class="note">आपके लिए कोई रूट तय नहीं है (${esc(me.id)})। सुपरवाइज़र से संपर्क करें, या नीचे "स्टॉप के बिना इंटरव्यू" चुनें।</div>`:`
+   <h2 style="margin-top:14px">रूट · सर्वेयर ${esc(myEnum())}</h2>
+   <div class="days">${days.map(d=>`<button data-d="${d}" class="${d===routeDay?"act":""}">${fmtDay(d)}${d===today()?" · आज":""}</button>`).join("")}</div>
+   <div class="small">${routeDay===today()?"आज":fmtDay(routeDay)} का लक्ष्य: <b>${dayTarget} इंटरव्यू</b> · ${dayStops.length} स्टॉप · पूरे: <b>${dayDone}</b></div>
+   <details class="rules"><summary>हर स्टॉप पर नियम</summary><ol>
+    <li>नक्शे से मतदान केंद्र (लैंडमार्क) पहुँचें, वहाँ अनुभाग/मोहल्ला पूछें।</li>
+    <li>दिए गए मकान नंबर से शुरू करें, फिर उसी तरफ़ हर तीसरा घर (2 घर छोड़कर)। बाईं ओर की गलियों में मुड़ें।</li>
+    <li>एक घर से एक ही इंटरव्यू; पुरुष-महिला बारी-बारी; वार्ड का उम्र/जाति कोटा देखें।</li>
+    <li>घर बंद / मना / योग्य मतदाता नहीं → अगला घर।</li>
+    <li>मकान न मिले तो लैंडमार्क के पास उस मोहल्ले के पहले घर से शुरू करें; मोहल्ला खत्म हो जाए तो रिज़र्व पॉइंट पर जाएँ।</li>
+    <li>वार्ड से बाहर न जाएँ। GPS चालू रखें।</li></ol></details>
+   ${dayStops.map(s=>{const d=doneAt(s.stop);return `<div class="stop ${d>=s.n?"done":""}">
+     <div class="hd"><div><span class="no">${s.o}</span><b>${esc(s.ward)}</b> <span class="small">${esc(s.stop)}</span></div><div class="big">${Math.min(d,s.n)}/${s.n}</div></div>
+     <div class="meta">भाग ${esc(s.booth)} · <b>${esc(s.lm)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.lmQ)}">📍 मतदान केंद्र नक्शा</a>
+     <div class="meta">अनुभाग: <b>${esc(s.loc)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.locQ)}">📍 मोहल्ला नक्शा</a>
+     <div class="meta">शुरुआती मकान नं.: <b style="font-size:18px;color:var(--ink)">${esc(s.house)}</b></div>
+     <div class="meta">रिज़र्व पॉइंट: ${esc(s.reserve)}</div>
+     <button class="btn" data-stop="${esc(s.stop)}">इस स्टॉप पर इंटरव्यू शुरू करें</button></div>`}).join("")}`;
   app.innerHTML=`<div class="card"><div class="sec">Logged in · ${esc(me.id)}</div><h2>नमस्ते ${esc(me.name)}</h2>
    <div class="kpis"><div class="kpi"><b>${T.filter(r=>r.status==="complete").length}</b><span>complete today</span></div>
    <div class="kpi"><b>${T.filter(r=>r.status==="screenout").length}</b><span>screened out</span></div>
    <div class="kpi"><b>${pend}</b><span>waiting to upload</span></div></div>
-   <div class="note">Before each interview: introduce yourself and the survey, and tell the respondent the interview is recorded for quality checks. Keep the screen on — many phones stop recording when the screen locks.</div>
-   <div class="btns"><button class="btn" id="go">Start interview</button></div>
+   <div class="note">हर इंटरव्यू से पहले: अपना परिचय दें और बताएँ कि जाँच के लिए बातचीत रिकॉर्ड होगी। इंटरव्यू के दौरान स्क्रीन बंद न होने दें।</div>
+   ${route}
+   <div class="btns"><button class="btn alt" id="go">स्टॉप के बिना इंटरव्यू</button></div>
    <div class="btns"><button class="btn alt" id="sy">Upload now</button><button class="btn alt" id="lo">Log out</button></div>
    <p class="small" id="syncMsg"></p></div>`;
-  $("#go").onclick=startInterview;
+  $("#go").onclick=()=>startInterview(null);
+  app.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>startInterview(mine.find(s=>s.stop===b.dataset.stop&&s.date===routeDay)));
+  app.querySelectorAll(".days button").forEach(b=>b.onclick=()=>{routeDay=b.dataset.d;home()});
   $("#sy").onclick=()=>sync(true);
   $("#lo").onclick=()=>{if(pend&&!confirm(pend+" interviews are not uploaded yet. They stay on this phone. Log out?"))return;logout()};
 }
 
 /* ---------- Interview ---------- */
-async function startInterview(){
+async function startInterview(stop){
+  if(stop===undefined||stop instanceof Event)stop=null;
+  lastStop=stop;
   if(!gps&&!confirm("GPS has no fix yet. Wait a few seconds outdoors, or continue (interview will be flagged)?"))return;
   const ok=await startAudio();
   if(!ok&&!confirm("Microphone is blocked. Audio is required for a valid interview. Continue anyway (will be flagged)?"))return;
@@ -182,6 +229,7 @@ async function startInterview(){
   const b=QN.buildQuestions(true);
   const rnd=Math.random().toString(36).slice(2,5);
   cur={uid:`${me.id}-${Date.now().toString(36)}${rnd}`.toUpperCase(),start:new Date().toISOString(),Q:b.Q,order:b.order,ans:{},idx:0,gpsStart:gps,hist:[]};
+  if(stop)Object.assign(cur.ans,{Q2a:stop.ward,Q2a_stop:stop.stop,Q2a_booth:stop.booth});
   render();
 }
 const visible=q=>!q.show||q.show(cur.ans);
@@ -287,7 +335,7 @@ async function finish(status,outAt){
   app.innerHTML=`<div class="card"><h2>${status==="complete"?"✓ इंटरव्यू सेव हो गया":"इंटरव्यू समाप्त: "+esc(msg)}</h2>
    <p class="small">${Math.round(r.durationSec/60)} min · GPS ${r.gpsStart?("±"+r.gpsStart.acc+"m"):"<span class=err>missing</span>"} · audio ${audio?Math.round(audio.size/1024)+" KB":(refused?"not kept (no consent)":"<span class=err>missing</span>")}</p>
    <div class="btns"><button class="btn" id="again">Next interview</button><button class="btn alt" id="hm">Home</button></div></div>`;
-  $("#again").onclick=startInterview;$("#hm").onclick=home;
+  $("#again").onclick=()=>startInterview(lastStop);$("#hm").onclick=home;
   sync();
 }
 

@@ -63,6 +63,7 @@ button.b.alt{background:#e7e5dd;color:var(--ink)}button.b.ok{background:var(--ok
 
 <script src="config.js"></script>
 <script src="questionnaire.js"></script>
+<script src="routes.js"></script>
 <script>
 const CFG=window.SURVEY_CONFIG,QN=window.QUESTIONNAIRE,L=window.LISTS;
 const CB=QN.buildQuestions(false).Q; // codebook
@@ -138,10 +139,10 @@ function computeFlags(){
 }
 
 /* ---------------- Layout ---------------- */
-const TABS=[["progress","Progress"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"]];
+const TABS=[["progress","Progress"],["route","Route plan"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"]];
 function renderNav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?"act":""}">${l}</button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderNav();show(tab)})}
-function show(t){({progress,quality,map:mapTab,backchecks,analysis,team})[t]()}
+function show(t){({progress,route:routeTab,quality,map:mapTab,backchecks,analysis,team})[t]()}
 const count=(arr,f)=>arr.reduce((m,x)=>{const k=f(x)??"—";m[k]=(m[k]||0)+1;return m},{});
 
 /* ---------------- Progress ---------------- */
@@ -179,6 +180,30 @@ function progress(){
      return `<tr><td>${esc(t.id)}</td><td>${esc(t.name)}${t.active?"":" <span class=muted>(inactive)</span>"}</td><td>${esc(AREA[t.area]||t.area||"")}</td><td class="n">${c.filter(i=>istDate(i.started_at)===td).length}</td><td class="n">${c.length}</td><td class="n">${x.length-c.length}</td><td class="n" style="${c.length&&fl/c.length>.25?"color:var(--bad);font-weight:700":""}">${fl} (${pct(fl,c.length)})</td><td class="n">${c.filter(i=>i.qc_status==="rejected").length}</td><td class="n">${c.length?Math.round(c.reduce((s,i)=>s+i.duration_sec,0)/c.length/60):"—"}</td><td>${last?istTime(last.started_at):"—"}</td></tr>`}).join("")}</table></div></div>`;
 }
 
+/* ---------------- Route plan (routes.js) ---------------- */
+let RD=null;
+function routeTab(){
+  const R=window.ROUTES||[],EM=window.ENUM_MAP||{},days=[...new Set(R.map(s=>s.date))].sort(),td=istDate(new Date());
+  if(!RD||!days.includes(RD))RD=days.includes(td)?td:(days.find(d=>d>td)||days[0]);
+  const V=D.I.filter(i=>i.valid);
+  const done=(s)=>V.filter(i=>i.answers?.Q2a_stop===s.stop&&i.interviewer_id===EM[s.e]).length;
+  const offRoute=V.filter(i=>istDate(i.started_at)===RD&&!i.answers?.Q2a_stop).length;
+  const DS=R.filter(s=>s.date===RD),enums=[...new Set(DS.map(s=>s.e))].sort();
+  const tgt=DS.reduce((t,s)=>t+s.n,0),dn=DS.reduce((t,s)=>t+Math.min(done(s),s.n),0);
+  const name=e=>{const t=D.T.find(x=>x.id===EM[e]);return t?`${esc(t.name)} <span class="muted">(${esc(t.id)})</span>`:`<span style="color:var(--bad)">${esc(EM[e]||"not mapped")} — no such login</span>`};
+  app.innerHTML=`<div class="filters">${days.map(d=>`<button class="b ${d===RD?"":"alt"}" data-d="${d}">${new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})}${d===td?" · today":""}</button>`).join("")}</div>
+   <div class="kpis"><div class="kpi"><b>${dn}/${tgt}</b><span>stop interviews done (${pct(dn,tgt)})</span></div>
+    <div class="kpi"><b>${DS.length}</b><span>stops planned</span></div>
+    <div class="kpi"><b>${DS.filter(s=>done(s)>=s.n).length}</b><span>stops complete</span></div>
+    <div class="kpi ${offRoute?"warn":""}"><b>${offRoute}</b><span>valid interviews not linked to a stop</span></div></div>
+   ${enums.map(e=>{const S=DS.filter(s=>s.e===e).sort((a,b)=>a.o-b.o),t=S.reduce((x,s)=>x+s.n,0),d=S.reduce((x,s)=>x+Math.min(done(s),s.n),0);
+     return `<div class="card"><h2>${esc(e)} · ${name(e)} — ${d}/${t} <div class="bar" style="display:inline-block;width:160px;vertical-align:middle;margin-left:8px"><i style="width:${t?100*d/t:0}%"></i></div></h2>
+      <table><tr><th>#</th><th>Stop</th><th>Ward</th><th>Booth</th><th>Polling station</th><th>Locality</th><th>Start house</th><th class="n">Done</th></tr>
+      ${S.map(s=>{const x=done(s);return `<tr style="${x>=s.n?"background:#f0fdf4":""}"><td>${s.o}</td><td>${esc(s.stop)}</td><td>${esc(s.ward)}</td><td>${esc(s.booth)}</td><td>${esc(s.lm)}</td><td>${esc(s.loc)}</td><td>${esc(s.house)}</td><td class="n"><b>${x}</b>/${s.n}</td></tr>`}).join("")}</table></div>`}).join("")}
+   <p class="muted">Login mapping (E1–E6 → login ID) is set in routes.js. Counts are valid interviews (not rejected) tagged with the stop.</p>`;
+  app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{RD=b.dataset.d;routeTab()});
+}
+
 /* ---------------- Quality review ---------------- */
 let QF={show:"flagged",loc:"",int:"",sel:null};
 function quality(){
@@ -195,7 +220,7 @@ function quality(){
     <span class="muted">${X.length} interviews</span>
     ${QF.show==="pending"?`<button class="b alt" id="bulk">Accept all unflagged shown</button>`:""}</div>
    <div class="split"><div class="card"><div class="scroll"><table><tr><th>When</th><th>Interviewer</th><th>मोहल्ला</th><th class="n">Min</th><th>Flags</th><th>Status</th></tr>
-    ${X.slice(0,500).map(i=>`<tr class="click" data-u="${esc(i.uid)}" style="${QF.sel===i.uid?"background:#fff1e8":""}"><td>${istTime(i.started_at)}</td><td>${esc(i.interviewer_id)}</td><td>${esc(i.locality||"—")}</td><td class="n">${Math.round(i.duration_sec/60)}</td><td>${i.flags.map(f=>`<span class="tag">${f}</span>`).join("")}</td><td><span class="st ${i.qc_status}">${i.qc_status}</span></td></tr>`).join("")||"<tr><td colspan=6 class=muted>Nothing here</td></tr>"}</table></div></div>
+    ${X.slice(0,500).map(i=>`<tr class="click" data-u="${esc(i.uid)}" style="${QF.sel===i.uid?"background:#fff1e8":""}"><td>${istTime(i.started_at)}</td><td>${esc(i.interviewer_id)}</td><td>${esc(i.locality||"—")}${i.answers?.Q2a_stop?` <span class="muted">${esc(i.answers.Q2a_stop)}</span>`:""}</td><td class="n">${Math.round(i.duration_sec/60)}</td><td>${i.flags.map(f=>`<span class="tag">${f}</span>`).join("")}</td><td><span class="st ${i.qc_status}">${i.qc_status}</span></td></tr>`).join("")||"<tr><td colspan=6 class=muted>Nothing here</td></tr>"}</table></div></div>
    <div class="card" id="detail"><p class="muted">Select an interview to listen to it and accept or reject it.</p></div></div>`;
   $("#fs").onchange=e=>{QF.show=e.target.value;quality()};$("#fa").onchange=e=>{QF.loc=e.target.value;quality()};$("#fi").onchange=e=>{QF.int=e.target.value;quality()};
   app.querySelectorAll("tr.click").forEach(r=>r.onclick=()=>{QF.sel=r.dataset.u;app.querySelectorAll("tr.click").forEach(x=>x.style.background="");r.style.background="#fff1e8";detail(r.dataset.u)});
