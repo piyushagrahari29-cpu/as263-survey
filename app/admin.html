@@ -146,6 +146,31 @@ function show(t){({progress,route:routeTab,quality,map:mapTab,backchecks,analysi
 const count=(arr,f)=>arr.reduce((m,x)=>{const k=f(x)??"—";m[k]=(m[k]||0)+1;return m},{});
 
 /* ---------------- Progress ---------------- */
+// Sample composition by caste, caste category, past vote etc. (valid interviews), optionally for one मोहल्ला.
+let MX={cut:"Q2d",loc:""};
+const MIX_CUTS=[["Q2d","Caste (Q2d)"],["Q2e","Caste category (Q2e)"],["Q13b","Vote 2022 Vidhan Sabha (Q13b)"],["Q13d","Vote 2024 Lok Sabha (Q13d)"],["Q2b","Gender"],["age","Age band"]];
+function mixCard(){
+  const el=$("#mixCard");if(!el)return;
+  const td=istDate(new Date());let V=D.I.filter(i=>i.valid);if(MX.loc)V=V.filter(i=>i.locality===MX.loc);
+  const T=V.filter(i=>istDate(i.started_at)===td);
+  let rowsOf;
+  if(MX.cut==="age")rowsOf=["18–23","24–30","31–45","46–60","60+"].map(b=>[b,b,i=>ageBand(i.age)===b]);
+  else{const q=CB.find(x=>x.id===MX.cut);const ol=QN.fullOptions(q);
+    rowsOf=ol.map(([k,l])=>[k,QN.short(l),i=>(i.answers||{})[MX.cut]===k]);
+    const known=new Set(ol.map(o=>o[0]));rowsOf.push(["—","Not answered / old format",i=>!known.has((i.answers||{})[MX.cut])]);}
+  const rows=rowsOf.map(([k,l,f])=>{const n=V.filter(f).length,t=T.filter(f).length;return {k,l,n,t}}).filter(r=>r.n||r.t);
+  rows.sort((a,b)=>b.n-a.n);
+  const others=MX.cut==="Q2d"?Object.entries(count(V.filter(i=>i.answers?.Q2d==="97"),i=>i.answers.Q2d_t97||"—")).sort((a,b)=>b[1]-a[1]):[];
+  const max=Math.max(1,...rows.map(r=>r.n));
+  el.innerHTML=`<h2>Sample composition (valid interviews)</h2>
+   <div class="filters"><select id="mxc">${MIX_CUTS.map(([k,l])=>`<option value="${k}" ${MX.cut===k?"selected":""}>${l}</option>`).join("")}</select>
+    <select id="mxl"><option value="">All मोहल्ले</option>${L.localities.map(l=>`<option ${MX.loc===l?"selected":""}>${esc(l)}</option>`).join("")}</select>
+    <span class="muted">${V.length} valid${MX.loc?" in "+esc(MX.loc):""} · ${T.length} today</span></div>
+   <table><tr><th>${esc((MIX_CUTS.find(c=>c[0]===MX.cut)||[])[1])}</th><th class="n">Total</th><th class="n">Share</th><th></th><th class="n">Today</th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.l)}</td><td class="n">${r.n}</td><td class="n">${pct(r.n,V.length)}</td><td style="width:30%"><div class="bar"><i style="width:${100*r.n/max}%"></i></div></td><td class="n">${r.t}</td></tr>`).join("")||"<tr><td colspan=5 class=muted>No valid interviews yet</td></tr>"}</table>
+   ${others.length?`<h3>Castes written under "अन्य"</h3><table>${others.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v}</td></tr>`).join("")}</table>`:""}`;
+  $("#mxc").onchange=e=>{MX.cut=e.target.value;mixCard()};$("#mxl").onchange=e=>{MX.loc=e.target.value;mixCard()};
+}
 function progress(){
   const V=D.I.filter(i=>i.valid),C=D.I.filter(i=>i.status==="complete"),SO=D.I.filter(i=>i.status==="screenout");
   const target=Object.values(CFG.targets).reduce((a,b)=>a+b,0),td=istDate(new Date());
@@ -175,9 +200,11 @@ function progress(){
     ${(()=>{const q=CB.find(x=>x.id==="Q1c"),R=SO.filter(i=>i.answers?.Q1c);if(!R.length)return "";const ol=QN.fullOptions(q);
       return `<h3>Why not on the voter list (Q1c)</h3><table>${Object.entries(count(R,i=>i.answers.Q1c)).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td>${lab(ol,k)}</td><td class="n">${v}</td><td class="n muted">${pct(v,R.length)}</td></tr>`).join("")}</table>`})()}</div>
   </div>
+  <div class="card" id="mixCard"></div>
   <div class="card"><h2>By interviewer</h2><div class="scroll"><table><tr><th>ID</th><th>Name</th><th>Area</th><th class="n">Today</th><th class="n">Complete</th><th class="n">Screen-out</th><th class="n">Flagged</th><th class="n">Rejected</th><th class="n">Avg min</th><th>Last interview</th></tr>
    ${D.T.map(t=>{const x=D.I.filter(i=>i.interviewer_id===t.id),c=x.filter(i=>i.status==="complete"),fl=c.filter(i=>i.flags.length).length,last=x[x.length-1];
      return `<tr><td>${esc(t.id)}</td><td>${esc(t.name)}${t.active?"":" <span class=muted>(inactive)</span>"}</td><td>${esc(AREA[t.area]||t.area||"")}</td><td class="n">${c.filter(i=>istDate(i.started_at)===td).length}</td><td class="n">${c.length}</td><td class="n">${x.length-c.length}</td><td class="n" style="${c.length&&fl/c.length>.25?"color:var(--bad);font-weight:700":""}">${fl} (${pct(fl,c.length)})</td><td class="n">${c.filter(i=>i.qc_status==="rejected").length}</td><td class="n">${c.length?Math.round(c.reduce((s,i)=>s+i.duration_sec,0)/c.length/60):"—"}</td><td>${last?istTime(last.started_at):"—"}</td></tr>`}).join("")}</table></div></div>`;
+  mixCard();
 }
 
 /* ---------------- Route plan (routes.js) ---------------- */
@@ -336,42 +363,6 @@ function team(){
     if(!/^[A-Z0-9-]{2,20}$/.test(id)||!$("#tnm").value.trim())return alert("ID and name are required.");
     try{await api("/rpc/upsert_interviewer",{method:"POST",body:JSON.stringify({p_id:id,p_name:$("#tnm").value.trim(),p_phone:$("#tph").value.trim()||null,p_area:$("#tar").value||null,p_pin:pin,p_active:$("#tac").checked})});
       if(pin)alert(`Saved. PIN for ${id}: ${pin}`);await load()}catch(e){alert("Could not save: "+e.message)}};
-}
-
-/* ---------------- Export ---------------- */
-const META=[["uid","Interview ID"],["interviewer_id","Interviewer ID"],["status","complete / screenout"],["screenout_code","Question where the interview ended: S1/S2 refused, Q1a not resident, Q1b not on list, Q2c under 18"],["qc_status","Review status: pending / accepted / rejected"],["qc_note","Review note"],["started_at","Start time (UTC)"],["ended_at","End time (UTC)"],["duration_sec","Interview length, seconds"],
-  ["gps_lat","Latitude at start"],["gps_lng","Longitude at start"],["gps_acc","GPS accuracy at start, metres"],["gps_end_lat","Latitude at end"],["gps_end_lng","Longitude at end"],["audio_path","Recording file in storage bucket 'audio'"],["flags","Quality flags at export time"],["backcheck","Back-check result"],["rot_Q9","Order Q9 leaders were read"],["rot_Q10c","Order Q10c items were read"],["rot_Q12e_k","Which 4 of Q12e–Q12k were asked, in order"]];
-function rows(){return D.I.map(i=>{const o={};META.forEach(([k])=>o[k]=i[k]);o.flags=i.flags.join("|");o.backcheck=D.B.find(b=>b.uid===i.uid)?.result||"";
-  o.rot_Q9=(i.rotation?.Q9||[]).join("|");o.rot_Q10c=(i.rotation?.Q10c||[]).join("|");o.rot_Q12e_k=(i.rotation?.Q12e_k||[]).join("|");
-  Object.entries(i.answers||{}).forEach(([k,v])=>o["q"+k]=Array.isArray(v)?v.join("|"):v);return o})}
-function toCsv(R,cols){cols=cols||[...new Set(R.flatMap(Object.keys))];return "﻿"+[cols.join(","),...R.map(o=>cols.map(c=>{const v=o[c]??"";return /[",\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v}).join(","))].join("\n")}
-function dl(text,name){const u=URL.createObjectURL(new Blob([text],{type:"text/csv"}));const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
-function dictionary(){const R=[];META.forEach(([k,d])=>R.push({variable:k,question:d,code:"",code_label:""}));
-  CB.forEach(q=>{const add=(v,qt,opts)=>{R.push({variable:v,question:qt,code:"",code_label:""});(opts||[]).forEach(([c,l])=>R.push({variable:v,question:"",code:c,code_label:l}))};
-    if(q.type==="grid")q.items.forEach(it=>add("q"+it[0],`${q.id} ${q.label}: ${it[1]}`,scaleOf(q,it)));
-    else if(q.type==="area"){add("q"+q.id,`${q.id} Area`,q.options);add(`q${q.id}_locality`,`${q.id} Locality / mohalla name`);add(`q${q.id}_locsel`,`${q.id} LIST = picked from locality list, OTH = written in`);add(`q${q.id}_sector`,`${q.id} Sector`);add(`q${q.id}_booth`,`${q.id} Booth number`)}
-    else{const ol=QN.fullOptions(q);add("q"+q.id,`${q.id} ${q.label}${q.type==="multi"?" (multiple, separated by |)":""}`,ol.map(o=>[o[0],QN.plain(o[1])]));
-      ol.filter(o=>o[2]==="text").forEach(o=>add(`q${q.id}_t${o[0]}`,`${q.id} written answer for code ${o[0]}`));
-      if(ol.some(o=>o[2]==="party")){add(`q${q.id}_party`,`${q.id} party chosen for "anyone from a party"`,QN.P.map(o=>[o[0],QN.plain(o[1])]));add(`q${q.id}_party_t`,`${q.id} party name written`)}
-      if(q.prompt)add(`q${q.id}_prompted`,`${q.id} 1 = answer was prompted`);if(q.secret)add(`q${q.id}_secret`,`${q.id} 1 = answered by secret ballot`);
-      if(q.id==="Q12a")add("qQ12a_name","Q12a candidate name read out");
-      if(q.type==="text"&&!q.noCS)add("q"+q.id+"_cs",`${q.id} Can't say / prefer not to say`,QN.CS)}});
-  return R}
-function exportTab(){
-  const V=D.I.filter(i=>i.valid);
-  app.innerHTML=`<div class="card"><h2>Downloads</h2>
-   <p><button class="b" id="e1">All interviews (CSV)</button> <span class="muted">${D.I.length} rows, every status, with quality flags. Answers are codes.</span></p>
-   <p><button class="b" id="e2">Valid interviews only (CSV)</button> <span class="muted">${V.length} rows — completes not rejected.</span></p>
-   <p><button class="b alt" id="e3">Data dictionary (CSV)</button> <span class="muted">Every variable, its question and code labels.</span></p>
-   <p><button class="b alt" id="e4">Recording links (CSV)</button> <span class="muted">One download link per recording, valid 7 days. Use a download manager to fetch all.</span></p></div>`;
-  const d=new Date().toISOString().slice(0,10);
-  $("#e1").onclick=()=>dl(toCsv(rows()),`AS263_all_${d}.csv`);
-  $("#e2").onclick=()=>dl(toCsv(rows().filter(r=>V.some(i=>i.uid===r.uid))),`AS263_valid_${d}.csv`);
-  $("#e3").onclick=()=>dl(toCsv(dictionary(),["variable","question","code","code_label"]),`AS263_data_dictionary.csv`);
-  $("#e4").onclick=async()=>{const P=D.I.filter(i=>i.audio_path).map(i=>i.audio_path),out=[];
-    for(let k=0;k<P.length;k+=500){const r=await api("/object/sign/audio",{method:"POST",body:JSON.stringify({expiresIn:604800,paths:P.slice(k,k+500)})},"/storage/v1");
-      r.forEach(x=>out.push({path:x.path,url:x.signedURL?CFG.supabaseUrl+"/storage/v1"+x.signedURL:"",error:x.error||""}))}
-    dl(toCsv(out,["path","url","error"]),`AS263_recordings_${d}.csv`)};
 }
 
 /* ---------------- Boot ---------------- */
