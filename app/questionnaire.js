@@ -154,7 +154,7 @@ function buildQuestions(rotate=true){
       text:"“आपके हिसाब से 2027 में उत्तर प्रदेश में किसकी सरकार बनेगी?”",note:"खुलकर पूछें। नेता का नाम आए (जैसे योगी, अखिलेश) तो उसकी पार्टी में कोड करें।"},
     // 7 Dec: "did you vote?" filters (Q13a, Q13c) removed — party asked directly, with "did not vote" as an option.
     {id:"Q13b",label:"Party voted 2022 Vidhan Sabha",sec:"छ · पिछला वोट",type:"single",options:PASTV,
-      text:"“बहुत से लोग किसी न किसी वजह से वोट नहीं डाल पाते, जैसे बीमारी, बाहर होना, या लिस्ट में नाम न होना। 2022 के विधानसभा चुनाव में आपने किस पार्टी को वोट दिया था?”",
+      text:"“2022 के विधानसभा चुनाव में आपने किसे वोट दिया था?”",
       note:"खुलकर पूछें। वोट नहीं डाला हो तो कोड 97।"},
     {id:"Q13b_g",label:"2022 vote, best guess",sec:"छ · पिछला वोट",type:"single",show:a=>a.Q13b==="96",options:PASTV.filter(x=>!["96","97"].includes(x[0])),
       text:"“सबसे ज़्यादा संभावना किस पार्टी की है?”",note:"अनुमान — अलग खाने में दर्ज होगा।"},
