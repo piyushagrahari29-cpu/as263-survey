@@ -109,8 +109,8 @@ let D={I:[],T:[],B:[]},tab="progress";
 async function load(){
   $("#upd").textContent="Loading…";
   try{
-    const [I,T,B]=await Promise.all([getAll("interviews","select=*&order=started_at.asc"),getAll("interviewers","select=id,name,phone,area,active,failed_attempts,created_at&order=id"),getAll("backchecks","select=*&order=id")]);
-    D={I,T,B};computeFlags();
+    const [I,T,B,TR]=await Promise.all([getAll("interviews","select=*&order=started_at.asc"),getAll("interviewers","select=id,name,phone,area,active,failed_attempts,created_at&order=id"),getAll("backchecks","select=*&order=id"),getAll("transcripts","select=audio_path,status,error,updated_at").catch(()=>[])]);
+    D={I,T,B,TR};computeFlags();
     if(!I.length&&!T.length){const me=await api("/admins?select=user_id");if(!me.length){app.innerHTML=`<div class="card warnbox">You are logged in but not listed as an admin. Run the "make yourself an admin" SQL from the setup guide.</div>`;return}}
     $("#upd").textContent="Updated "+new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
     renderNav();show(tab);
@@ -240,8 +240,9 @@ function quality(){
   if(QF.show==="rejected")X=X.filter(i=>i.qc_status==="rejected");
   if(QF.loc)X=X.filter(i=>i.locality===QF.loc);if(QF.int)X=X.filter(i=>i.interviewer_id===QF.int);
   X=X.slice().reverse();
-  app.innerHTML=`<div class="filters">
-    <select id="fs">${[["flagged","Flagged, not reviewed"],["pending","All not reviewed"],["all","All completes"],["rejected","Rejected"]].map(([k,l])=>`<option value="${k}" ${QF.show===k?"selected":""}>${l}</option>`).join("")}</select>
+  if(QF.show==="orphans")return orphanRecordings();
+  app.innerHTML=`${trBar()}<div class="filters">
+    <select id="fs">${[["flagged","Flagged, not reviewed"],["pending","All not reviewed"],["all","All completes"],["rejected","Rejected"],["orphans","Recordings without interview (e.g. 8 Dec)"]].map(([k,l])=>`<option value="${k}" ${QF.show===k?"selected":""}>${l}</option>`).join("")}</select>
     <select id="fa"><option value="">All मोहल्ले</option>${L.localities.map(l=>`<option ${QF.loc===l?"selected":""}>${esc(l)}</option>`).join("")}</select>
     <select id="fi"><option value="">All interviewers</option>${D.T.map(t=>`<option ${QF.int===t.id?"selected":""}>${esc(t.id)}</option>`).join("")}</select>
     <span class="muted">${X.length} interviews</span>
@@ -276,13 +277,55 @@ async function detail(uid){
    ${bc?`<p class="muted">Back-check: <b>${esc(bc.result||"not yet called")}</b> ${esc(bc.note||"")}</p>`:""}
    <h3>Review</h3><textarea id="qn" rows="2" style="width:100%" placeholder="Note (required to reject)">${esc(i.qc_note||"")}</textarea>
    <div style="display:flex;gap:8px;margin-top:8px"><button class="b ok" id="acc">Accept</button><button class="b bad" id="rej">Reject</button><span class="st ${i.qc_status}" style="align-self:center">${i.qc_status}${i.qc_by?" · "+esc(i.qc_by):""}</span></div>
+   ${i.audio_path?`<h3>Transcript</h3><div id="trx" class="muted">Loading…</div>`:""}
    <h3>Answers</h3><div class="scroll" style="max-height:420px"><table class="ans">${CB.filter(q=>q.id in a||q.type==="grid"&&q.items.some(([x])=>x in a)||(q.id+"_cs") in a).map(q=>`<tr><td>${esc(q.id)} · ${esc(q.label)}</td><td>${answerText(q,a)}</td></tr>`).join("")}</table></div>`;
   $("#play")&&($("#play").onclick=async()=>{try{const s=await api(`/object/sign/audio/${i.audio_path}`,{method:"POST",body:JSON.stringify({expiresIn:3600})},"/storage/v1");
     $("#aud").innerHTML=`<audio controls autoplay style="width:100%;margin-top:8px" src="${CFG.supabaseUrl}/storage/v1${s.signedURL||s.signedUrl}"></audio>`;$("#play").remove()}catch(e){$("#aud").textContent="Could not load audio: "+e.message}});
+  if(i.audio_path)showTranscript(i.audio_path,"#trx");
   const review=async st=>{const note=$("#qn").value.trim();if(st==="rejected"&&!note){alert("Add a reason before rejecting.");return}
     await api(`/interviews?uid=eq.${encodeURIComponent(uid)}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({qc_status:st,qc_note:note||null,qc_by:S.email,qc_at:new Date().toISOString()})});
     Object.assign(i,{qc_status:st,qc_note:note,qc_by:S.email});computeFlags();quality()};
   $("#acc").onclick=()=>review("accepted");$("#rej").onclick=()=>review("rejected");
+}
+
+/* ---------------- Transcripts (Sarvam AI, filled in by the "transcribe" edge function) ---------------- */
+const FN_URL=CFG.supabaseUrl+"/functions/v1/transcribe";
+function trBar(){const c={done:0,running:0,failed:0};(D.TR||[]).forEach(t=>c[t.status]=(c[t.status]||0)+1);
+  const withAudio=D.I.filter(i=>i.audio_path).length,none=D.I.filter(i=>i.audio_path&&!(D.TR||[]).some(t=>t.audio_path===i.audio_path)).length;
+  return `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px"><b>Transcripts</b>
+   <span>${c.done} ready</span><span class="muted">${c.running} in progress · ${none} not started${c.failed?` · <span style="color:var(--bad)">${c.failed} failed</span>`:""}</span>
+   <span class="muted">Runs automatically every 10 min.</span><button class="b alt" id="trnow">Transcribe now</button><span id="trmsg" class="muted"></span></div>`}
+async function trNow(){const m=$("#trmsg");if(m)m.textContent="Working… (can take up to a minute)";
+  try{const r=await(await fetch(FN_URL,{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey},body:"{}"})).json();
+    if(!r.ok){m.innerHTML=`<span style="color:var(--bad)">${esc(r.error)}</span>`;return}
+    m.textContent=`Sent ${r.sent} · collected ${r.done}${r.failed?` · ${r.failed} failed`:""}`;
+    D.TR=await getAll("transcripts","select=audio_path,status,error,updated_at");}catch(e){m.textContent="Could not reach the transcriber: "+e.message}}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="trnow")trNow()});
+async function showTranscript(path,sel){const box=$(sel);if(!box)return;
+  try{const [t]=await api(`/transcripts?audio_path=eq.${encodeURIComponent(path)}&select=*`);
+    if(!t){box.innerHTML=`<span class="muted">Not transcribed yet — it will be within ~10–20 minutes.</span>`;return}
+    if(t.status==="running"){box.innerHTML=`<span class="muted">Being transcribed… check back in a few minutes.</span>`;return}
+    if(t.status==="failed"){box.innerHTML=`<span style="color:var(--bad)">Transcription failed: ${esc(t.error||"")}</span>`;return}
+    const turns=t.turns||[],ids=[...new Set(turns.map(x=>x.s))];
+    const name=s=>{const k=ids.indexOf(s);return k===0?"Speaker 1 (likely surveyor)":k===1?"Speaker 2 (likely respondent)":"Speaker "+(k+1)};
+    const mmss=x=>x==null?"":`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,"0")}`;
+    box.innerHTML=`<div class="scroll" style="max-height:360px;font-size:14px;line-height:1.5;color:#1d1d1b">${turns.length?turns.map(x=>`<p style="margin:0 0 6px"><span class="muted">${mmss(x.a)}</span> <b style="color:${ids.indexOf(x.s)===0?"#9a3412":"#1e40af"}">${name(x.s)}:</b> ${esc(x.t)}</p>`).join(""):esc(t.transcript||"(empty)")}</div>
+      <p class="muted" style="margin-top:6px">Machine transcript (Sarvam AI) — names and numbers can be wrong; check against the audio.</p>`;
+  }catch(e){box.textContent="Could not load transcript: "+e.message}}
+function orphanRecordings(){
+  const linked=new Set(D.I.map(i=>i.audio_path).filter(Boolean)),R=(D.TR||[]).filter(t=>!linked.has(t.audio_path)).sort((a,b)=>a.audio_path<b.audio_path?-1:1);
+  app.innerHTML=`${trBar()}<div class="filters"><select id="fs">${[["flagged","Flagged, not reviewed"],["pending","All not reviewed"],["all","All completes"],["rejected","Rejected"],["orphans","Recordings without interview (e.g. 8 Dec)"]].map(([k,l])=>`<option value="${k}" ${QF.show===k?"selected":""}>${l}</option>`).join("")}</select>
+    <span class="muted">${R.length} recordings whose interview record is not on the server (answers still on the surveyor's phone)</span></div>
+   <div class="split"><div class="card"><div class="scroll"><table><tr><th>Recording</th><th>Surveyor</th><th>Started</th><th>Transcript</th></tr>
+   ${R.map(t=>{const m=t.audio_path.match(/^([\d-]+)\/(.+?)-([A-Z0-9]{8})[A-Z0-9]*\./),when=m?istTime(parseInt(m[3].toLowerCase(),36)):"";
+     return `<tr class="click" data-p="${esc(t.audio_path)}"><td>${esc(t.audio_path.split("/").pop())}</td><td>${esc(m?m[2]:"")}</td><td>${when}</td><td><span class="st ${t.status==="done"?"accepted":t.status==="failed"?"rejected":"pending"}">${esc(t.status)}</span></td></tr>`}).join("")||"<tr><td colspan=4 class=muted>None yet — they appear here once the transcriber has picked them up.</td></tr>"}</table></div></div>
+   <div class="card" id="detail"><p class="muted">Select a recording to play it and read the transcript.</p></div></div>`;
+  $("#fs").onchange=e=>{QF.show=e.target.value;quality()};
+  app.querySelectorAll("tr.click").forEach(r=>r.onclick=async()=>{const p=r.dataset.p;app.querySelectorAll("tr.click").forEach(x=>x.style.background="");r.style.background="#fff1e8";
+    $("#detail").innerHTML=`<h2>${esc(p.split("/").pop())}</h2><button class="b alt" id="play">▶ Load recording</button><div id="aud"></div><h3>Transcript</h3><div id="trx" class="muted">Loading…</div>`;
+    $("#play").onclick=async()=>{try{const s=await api(`/object/sign/audio/${p}`,{method:"POST",body:JSON.stringify({expiresIn:3600})},"/storage/v1");
+      $("#aud").innerHTML=`<audio controls autoplay style="width:100%;margin-top:8px" src="${CFG.supabaseUrl}/storage/v1${s.signedURL||s.signedUrl}"></audio>`;$("#play").remove()}catch(e){$("#aud").textContent="Could not load audio: "+e.message}};
+    showTranscript(p,"#trx")});
 }
 
 /* ---------------- Map ---------------- */

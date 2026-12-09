@@ -369,14 +369,17 @@ setInterval(()=>{if(!cur)sync()},90000);
 /* ---------- Boot ---------- */
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 navigator.storage?.persist?.();
-/* One-time recovery (9 Dec): 8 Dec pilot interviews were deleted on the server by mistake.
-   Phones still hold them, so mark them for upload again. Audio is already on the server
-   (audioUploaded stays true) and the server ignores any uid it already has. */
+/* One-time recovery: 8 Dec pilot interviews were deleted on the server by mistake. Phones still hold them.
+   Only the interviews listed in RECOVER_1208 ("SRV-0x|HH:MM" = surveyor and IST start time) are sent again.
+   Empty list = nothing happens. Audio is already on the server; the server ignores any uid it already has. */
+const RECOVER_1208=[];
 async function recover1208(){
-  try{if(localStorage.getItem("rec1208"))return;
-    let n=0;for(const r of await all("records")){
-      if(r.synced&&new Date(r.start).toLocaleDateString("en-CA")==="2026-12-08"){r.synced=false;r.audioUploaded=true;await put("records",r);n++}}
-    localStorage.setItem("rec1208",String(n));
+  try{if(!RECOVER_1208.length||localStorage.getItem("rec1208v2"))return;
+    const want=new Set(RECOVER_1208);let n=0;
+    for(const r of await all("records")){const d=new Date(r.start);
+      const key=`${r.interviewer}|${d.toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})}`;
+      if(r.synced&&d.toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})==="2026-12-08"&&want.has(key)){r.synced=false;r.audioUploaded=true;await put("records",r);n++}}
+    localStorage.setItem("rec1208v2",String(n));
   }catch(e){}
 }
 openDB().then(recover1208).then(()=>{startGps();updateSyncPill();if(me)home().then(()=>sync());else loginScreen()});
