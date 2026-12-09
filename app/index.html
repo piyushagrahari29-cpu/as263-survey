@@ -369,7 +369,17 @@ setInterval(()=>{if(!cur)sync()},90000);
 /* ---------- Boot ---------- */
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 navigator.storage?.persist?.();
-openDB().then(()=>{startGps();updateSyncPill();if(me)home().then(()=>sync());else loginScreen()});
+/* One-time recovery (9 Dec): 8 Dec pilot interviews were deleted on the server by mistake.
+   Phones still hold them, so mark them for upload again. Audio is already on the server
+   (audioUploaded stays true) and the server ignores any uid it already has. */
+async function recover1208(){
+  try{if(localStorage.getItem("rec1208"))return;
+    let n=0;for(const r of await all("records")){
+      if(r.synced&&new Date(r.start).toLocaleDateString("en-CA")==="2026-12-08"){r.synced=false;r.audioUploaded=true;await put("records",r);n++}}
+    localStorage.setItem("rec1208",String(n));
+  }catch(e){}
+}
+openDB().then(recover1208).then(()=>{startGps();updateSyncPill();if(me)home().then(()=>sync());else loginScreen()});
 </script>
 </body>
 </html>
