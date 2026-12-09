@@ -168,9 +168,21 @@ function lbl(l){const t=String(l),icons=[...t.matchAll(/\[\[(\w+)\]\]/g)].map(m=
   const [h,...rest]=t.replace(/\[\[\w+\]\]/g,"").split("\n");return icons+`<span class="lbl">${esc(h)}${rest.length?`<span class="en">${esc(rest.join(" "))}</span>`:""}</span>`}
 const today=()=>new Date().toLocaleDateString("en-CA");
 let cur=null;
-// ---- Route plan (routes.js): which stops this surveyor covers on which day ----
-const myEnum=()=>Object.keys(window.ENUM_MAP||{}).find(k=>window.ENUM_MAP[k]===me.id);
-const myStops=()=>(window.ROUTES||[]).filter(s=>s.e===myEnum());
+// ---- Team route plan (routes.js): the whole team works the same stops together, day by day ----
+// Stops from all enumerators are merged into one list per day (same stop ID → targets added up),
+// in route order (ward number, then stop number).
+const stopKey=id=>String(id).replace(/\d+/g,m=>m.padStart(4,"0"));
+const teamStops=()=>{const m=new Map();
+  for(const s of window.ROUTES||[]){const k=s.date+"|"+s.stop;
+    if(m.has(k))m.get(k).n+=s.n;else m.set(k,{...s})}
+  return [...m.values()].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:stopKey(a.stop)<stopKey(b.stop)?-1:1)};
+// Team counts per stop come from the server (stop_progress); kept on the phone for offline use.
+let TEAM={};try{TEAM=JSON.parse(localStorage.getItem("teamProg")||"{}")}catch(e){}
+async function loadTeam(day){
+  if(!LIVE||!navigator.onLine||!me)return false;
+  try{const rows=await rpc("stop_progress",{p_id:me.id,p_pin:me.pin,p_date:day});
+    TEAM[day]={at:Date.now(),c:Object.fromEntries((rows||[]).map(r=>[r.stop,r.done]))};
+    try{localStorage.setItem("teamProg",JSON.stringify(TEAM))}catch(e){}return true}catch(e){return false}}
 const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const fmtDay=d=>new Date(d+"T00:00:00").toLocaleDateString("hi-IN",{day:"numeric",month:"short",weekday:"short"});
 let routeDay=null,lastStop=null;
@@ -179,16 +191,23 @@ async function home(){
   const R=(await all("records")).filter(r=>r.interviewer===me.id);
   const T=R.filter(r=>new Date(r.start).toLocaleDateString("en-CA")===today());
   const pend=R.filter(r=>!r.synced).length;
-  const mine=myStops(),days=[...new Set(mine.map(s=>s.date))].sort();
+  const mine=teamStops(),days=[...new Set(mine.map(s=>s.date))].sort();
   if(!routeDay||!days.includes(routeDay))routeDay=days.includes(today())?today():(days.find(d=>d>today())||days[days.length-1]);
-  const doneAt=id=>R.filter(r=>r.status==="complete"&&r.answers?.Q2a_stop===id).length;
-  const dayStops=mine.filter(s=>s.date===routeDay).sort((a,b)=>a.o-b.o);
+  // own count (this phone) and team count (server); show whichever is higher, since the server may be a little behind
+  const ownAt=id=>R.filter(r=>r.status==="complete"&&r.answers?.Q2a_stop===id).length;
+  const tm=TEAM[routeDay],doneAt=id=>Math.max(ownAt(id),tm?.c?.[id]||0);
+  const dayStops=mine.filter(s=>s.date===routeDay);
   const dayTarget=dayStops.reduce((t,s)=>t+s.n,0),dayDone=dayStops.reduce((t,s)=>t+Math.min(doneAt(s.stop),s.n),0);
-  const route=!mine.length?`<div class="note">आपके लिए कोई रूट तय नहीं है (${esc(me.id)})। सुपरवाइज़र से संपर्क करें, या नीचे "स्टॉप के बिना इंटरव्यू" चुनें।</div>`:`
-   <h2 style="margin-top:14px">रूट · सर्वेयर ${esc(myEnum())}</h2>
+  const firstOpen=dayStops.find(s=>doneAt(s.stop)<s.n);
+  const route=!mine.length?`<div class="note">कोई रूट तय नहीं है। सुपरवाइज़र से संपर्क करें, या नीचे "स्टॉप के बिना इंटरव्यू" चुनें।</div>`:`
+   <h2 style="margin-top:14px">टीम रूट · सभी सर्वेयर साथ</h2>
    <div class="days">${days.map(d=>`<button data-d="${d}" class="${d===routeDay?"act":""}">${fmtDay(d)}${d===today()?" · आज":""}</button>`).join("")}</div>
-   <div class="small">${routeDay===today()?"आज":fmtDay(routeDay)} का लक्ष्य: <b>${dayTarget} इंटरव्यू</b> · ${dayStops.length} स्टॉप · पूरे: <b>${dayDone}</b></div>
+   <div class="small">${routeDay===today()?"आज":fmtDay(routeDay)} का टीम लक्ष्य: <b>${dayTarget} इंटरव्यू</b> · ${dayStops.length} स्टॉप · टीम ने पूरे किए: <b>${dayDone}</b>
+     <br>${tm?`टीम गिनती अपडेट: ${new Date(tm.at).toLocaleTimeString("hi-IN",{hour:"2-digit",minute:"2-digit"})}`:"टीम गिनती: इंटरनेट मिलने पर दिखेगी (अभी सिर्फ़ आपके इंटरव्यू)"} · <a href="#" id="rf">रीफ़्रेश</a></div>
+   ${firstOpen?`<div class="note">अभी का स्टॉप: <b>${esc(firstOpen.ward)} · ${esc(firstOpen.stop)}</b> (${doneAt(firstOpen.stop)}/${firstOpen.n})। यह पूरा होने पर पूरी टीम अगले स्टॉप पर जाए।</div>`:dayStops.length?`<div class="note">आज के सभी स्टॉप पूरे हो गए।</div>`:""}
    <details class="rules"><summary>हर स्टॉप पर नियम</summary><ol>
+    <li>पूरी टीम एक साथ एक स्टॉप पर काम करे। स्टॉप का लक्ष्य टीम का है — पूरा होते ही सब अगले स्टॉप पर जाएँ।</li>
+    <li>स्टॉप पर पहुँचकर आपस में गलियाँ/दिशा बाँट लें, ताकि एक ही घर पर दो लोग न जाएँ।</li>
     <li>नक्शे से मतदान केंद्र (लैंडमार्क) पहुँचें, वहाँ अनुभाग/मोहल्ला पूछें।</li>
     <li>दिए गए मकान नंबर से शुरू करें, फिर उसी तरफ़ हर तीसरा घर (2 घर छोड़कर)। बाईं ओर की गलियों में मुड़ें।</li>
     <li>एक घर से एक ही इंटरव्यू; पुरुष-महिला बारी-बारी; वार्ड का उम्र/जाति कोटा देखें।</li>
@@ -196,7 +215,7 @@ async function home(){
     <li>मकान न मिले तो लैंडमार्क के पास उस मोहल्ले के पहले घर से शुरू करें; मोहल्ला खत्म हो जाए तो रिज़र्व पॉइंट पर जाएँ।</li>
     <li>वार्ड से बाहर न जाएँ। GPS चालू रखें।</li></ol></details>
    ${dayStops.map(s=>{const d=doneAt(s.stop);return `<div class="stop ${d>=s.n?"done":""}">
-     <div class="hd"><div><span class="no">${s.o}</span><b>${esc(s.ward)}</b> <span class="small">${esc(s.stop)}</span></div><div class="big">${Math.min(d,s.n)}/${s.n}</div></div>
+     <div class="hd"><div><span class="no">${dayStops.indexOf(s)+1}</span><b>${esc(s.ward)}</b> <span class="small">${esc(s.stop)}</span></div><div class="big">${Math.min(d,s.n)}/${s.n}</div></div>
      <div class="meta">भाग ${esc(s.booth)} · <b>${esc(s.lm)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.lmQ)}">📍 मतदान केंद्र नक्शा</a>
      <div class="meta">अनुभाग: <b>${esc(s.loc)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.locQ)}">📍 मोहल्ला नक्शा</a>
      <div class="meta">शुरुआती मकान नं.: <b style="font-size:18px;color:var(--ink)">${esc(s.house)}</b></div>
@@ -213,7 +232,10 @@ async function home(){
    <p class="small" id="syncMsg"></p></div>`;
   $("#go").onclick=()=>startInterview(null);
   app.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>startInterview(mine.find(s=>s.stop===b.dataset.stop&&s.date===routeDay)));
-  app.querySelectorAll(".days button").forEach(b=>b.onclick=()=>{routeDay=b.dataset.d;home()});
+  app.querySelectorAll(".days button").forEach(b=>b.onclick=()=>{routeDay=b.dataset.d;home();loadTeam(routeDay).then(ok=>ok&&!cur&&$("#go")&&home())});
+  $("#rf")&&($("#rf").onclick=e=>{e.preventDefault();loadTeam(routeDay).then(ok=>{if(!cur&&$("#go"))home()})});
+  // refresh team counts in the background at most every 2 minutes
+  if(routeDay&&(!tm||Date.now()-tm.at>120000))loadTeam(routeDay).then(ok=>{if(ok&&!cur&&$("#go"))home()});
   $("#sy").onclick=()=>sync(true);
   $("#lo").onclick=()=>{if(pend&&!confirm(pend+" interviews are not uploaded yet. They stay on this phone. Log out?"))return;logout()};
 }

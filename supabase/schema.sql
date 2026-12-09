@@ -233,3 +233,17 @@ create policy admin_read_audio on storage.objects for select to authenticated
 --   select id, email from auth.users where email = 'you@example.com'
 --   on conflict do nothing;
 -- =====================================================================
+
+-- Team route: every surveyor sees how many valid interviews the whole team has done at each stop of a day.
+create or replace function public.stop_progress(p_id text, p_pin text, p_date date)
+returns table(stop text, done int) language plpgsql security definer set search_path = public as $$
+begin
+  if not public._verify_pin(p_id, p_pin) then return; end if;
+  return query
+    select i.answers->>'Q2a_stop', count(*)::int from public.interviews i
+    where i.status = 'complete' and coalesce(i.qc_status, 'pending') <> 'rejected'
+      and i.answers->>'Q2a_stop' is not null and (i.started_at at time zone 'Asia/Kolkata')::date = p_date
+    group by 1;
+end $$;
+revoke all on function public.stop_progress(text,text,date) from public;
+grant execute on function public.stop_progress(text,text,date) to anon, authenticated;

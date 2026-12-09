@@ -210,24 +210,28 @@ function progress(){
 /* ---------------- Route plan (routes.js) ---------------- */
 let RD=null;
 function routeTab(){
-  const R=window.ROUTES||[],EM=window.ENUM_MAP||{},days=[...new Set(R.map(s=>s.date))].sort(),td=istDate(new Date());
+  // Team plan: all surveyors work the same stops together; stops from all enumerators are merged per day.
+  const m=new Map();for(const s of window.ROUTES||[]){const k=s.date+"|"+s.stop;if(m.has(k))m.get(k).n+=s.n;else m.set(k,{...s})}
+  const key=id=>String(id).replace(/\d+/g,x=>x.padStart(4,"0"));
+  const R=[...m.values()].sort((a,b)=>key(a.stop)<key(b.stop)?-1:1),days=[...new Set(R.map(s=>s.date))].sort(),td=istDate(new Date());
   if(!RD||!days.includes(RD))RD=days.includes(td)?td:(days.find(d=>d>td)||days[0]);
-  const V=D.I.filter(i=>i.valid);
-  const done=(s)=>V.filter(i=>i.answers?.Q2a_stop===s.stop&&i.interviewer_id===EM[s.e]).length;
-  const offRoute=V.filter(i=>istDate(i.started_at)===RD&&!i.answers?.Q2a_stop).length;
-  const DS=R.filter(s=>s.date===RD),enums=[...new Set(DS.map(s=>s.e))].sort();
-  const tgt=DS.reduce((t,s)=>t+s.n,0),dn=DS.reduce((t,s)=>t+Math.min(done(s),s.n),0);
-  const name=e=>{const t=D.T.find(x=>x.id===EM[e]);return t?`${esc(t.name)} <span class="muted">(${esc(t.id)})</span>`:`<span style="color:var(--bad)">${esc(EM[e]||"not mapped")} — no such login</span>`};
+  const V=D.I.filter(i=>i.valid&&istDate(i.started_at)===RD);
+  const at=s=>V.filter(i=>i.answers?.Q2a_stop===s.stop);
+  const offRoute=V.filter(i=>!i.answers?.Q2a_stop).length;
+  const DS=R.filter(s=>s.date===RD),tgt=DS.reduce((t,s)=>t+s.n,0),dn=DS.reduce((t,s)=>t+Math.min(at(s).length,s.n),0);
+  const cur=DS.find(s=>at(s).length<s.n);
+  const who=s=>{const c={};at(s).forEach(i=>c[i.interviewer_id]=(c[i.interviewer_id]||0)+1);return Object.entries(c).sort().map(([k,v])=>`${esc(k)}: ${v}`).join(" · ")||'<span class="muted">—</span>'};
+  const byInt={};V.forEach(i=>{if(i.answers?.Q2a_stop)byInt[i.interviewer_id]=(byInt[i.interviewer_id]||0)+1});
   app.innerHTML=`<div class="filters">${days.map(d=>`<button class="b ${d===RD?"":"alt"}" data-d="${d}">${new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})}${d===td?" · today":""}</button>`).join("")}</div>
-   <div class="kpis"><div class="kpi"><b>${dn}/${tgt}</b><span>stop interviews done (${pct(dn,tgt)})</span></div>
-    <div class="kpi"><b>${DS.length}</b><span>stops planned</span></div>
-    <div class="kpi"><b>${DS.filter(s=>done(s)>=s.n).length}</b><span>stops complete</span></div>
+   <div class="kpis"><div class="kpi"><b>${dn}/${tgt}</b><span>team interviews at stops (${pct(dn,tgt)})</span></div>
+    <div class="kpi"><b>${DS.filter(s=>at(s).length>=s.n).length}/${DS.length}</b><span>stops complete</span></div>
+    <div class="kpi"><b>${cur?esc(cur.stop):"—"}</b><span>${cur?`current stop · ${esc(cur.ward)}`:"all stops done"}</span></div>
     <div class="kpi ${offRoute?"warn":""}"><b>${offRoute}</b><span>valid interviews not linked to a stop</span></div></div>
-   ${enums.map(e=>{const S=DS.filter(s=>s.e===e).sort((a,b)=>a.o-b.o),t=S.reduce((x,s)=>x+s.n,0),d=S.reduce((x,s)=>x+Math.min(done(s),s.n),0);
-     return `<div class="card"><h2>${esc(e)} · ${name(e)} — ${d}/${t} <div class="bar" style="display:inline-block;width:160px;vertical-align:middle;margin-left:8px"><i style="width:${t?100*d/t:0}%"></i></div></h2>
-      <table><tr><th>#</th><th>Stop</th><th>Ward</th><th>Booth</th><th>Polling station</th><th>Locality</th><th>Start house</th><th class="n">Done</th></tr>
-      ${S.map(s=>{const x=done(s);return `<tr style="${x>=s.n?"background:#f0fdf4":""}"><td>${s.o}</td><td>${esc(s.stop)}</td><td>${esc(s.ward)}</td><td>${esc(s.booth)}</td><td>${esc(s.lm)}</td><td>${esc(s.loc)}</td><td>${esc(s.house)}</td><td class="n"><b>${x}</b>/${s.n}</td></tr>`}).join("")}</table></div>`}).join("")}
-   <p class="muted">Login mapping (E1–E6 → login ID) is set in routes.js. Counts are valid interviews (not rejected) tagged with the stop.</p>`;
+   <div class="card"><h2>Team route · ${new Date(RD+"T00:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"})}</h2>
+    <p class="muted">All surveyors move together from stop to stop. Interviews by surveyor today: ${Object.entries(byInt).sort().map(([k,v])=>`${esc(k)} ${v}`).join(" · ")||"none yet"}</p>
+    <div class="scroll"><table><tr><th>#</th><th>Stop</th><th>Ward</th><th>Booth</th><th>Polling station</th><th>Locality</th><th>Start house</th><th class="n">Done</th><th>By surveyor</th></tr>
+    ${DS.map((s,k)=>{const x=at(s).length;return `<tr style="${x>=s.n?"background:#f0fdf4":s===cur?"background:#fff7ed":""}"><td>${k+1}</td><td>${esc(s.stop)}</td><td>${esc(s.ward)}</td><td>${esc(s.booth)}</td><td>${esc(s.lm)}</td><td>${esc(s.loc)}</td><td>${esc(s.house)}</td><td class="n"><b>${x}</b>/${s.n}</td><td>${who(s)}</td></tr>`}).join("")}</table></div></div>
+   <p class="muted">Counts are valid interviews (not rejected) tagged with the stop, by any surveyor. Green = stop complete, orange = current stop.</p>`;
   app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{RD=b.dataset.d;routeTab()});
 }
 
