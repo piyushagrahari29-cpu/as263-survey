@@ -306,11 +306,13 @@ async function showTranscript(path,sel){const box=$(sel);if(!box)return;
     if(!t){box.innerHTML=`<span class="muted">Not transcribed yet — it will be within ~10–20 minutes.</span>`;return}
     if(t.status==="running"){box.innerHTML=`<span class="muted">Being transcribed… check back in a few minutes.</span>`;return}
     if(t.status==="failed"){box.innerHTML=`<span style="color:var(--bad)">Transcription failed: ${esc(t.error||"")}</span>`;return}
-    const turns=t.turns||[],ids=[...new Set(turns.map(x=>x.s))];
-    const name=s=>{const k=ids.indexOf(s);return k===0?"Speaker 1 (likely surveyor)":k===1?"Speaker 2 (likely respondent)":"Speaker "+(k+1)};
+    // the surveyor reads every question, so the speaker with the most words is taken to be the surveyor
+    const turns=t.turns||[],len={};turns.forEach(x=>len[x.s]=(len[x.s]||0)+(x.t||"").length);
+    const ids=Object.keys(len).sort((p,q)=>len[q]-len[p]);
+    const name=s=>{const k=ids.indexOf(String(s));return k===0?"Surveyor":k===1?"Respondent":"Other voice"};
     const mmss=x=>x==null?"":`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,"0")}`;
-    box.innerHTML=`<div class="scroll" style="max-height:360px;font-size:14px;line-height:1.5;color:#1d1d1b">${turns.length?turns.map(x=>`<p style="margin:0 0 6px"><span class="muted">${mmss(x.a)}</span> <b style="color:${ids.indexOf(x.s)===0?"#9a3412":"#1e40af"}">${name(x.s)}:</b> ${esc(x.t)}</p>`).join(""):esc(t.transcript||"(empty)")}</div>
-      <p class="muted" style="margin-top:6px">Machine transcript (Sarvam AI) — names and numbers can be wrong; check against the audio.</p>`;
+    box.innerHTML=`<div class="scroll" style="max-height:360px;font-size:14px;line-height:1.5;color:#1d1d1b">${turns.length?turns.map(x=>`<p style="margin:0 0 6px"><span class="muted">${mmss(x.a)}</span> <b style="color:${ids.indexOf(String(x.s))===0?"#9a3412":"#1e40af"}">${name(x.s)}:</b> ${esc(x.t)}</p>`).join(""):esc(t.transcript||"(empty)")}</div>
+      <p class="muted" style="margin-top:6px">Machine transcript (Sarvam AI). Who is surveyor/respondent is guessed; names and numbers can be wrong — confirm with the audio.</p>`;
   }catch(e){box.textContent="Could not load transcript: "+e.message}}
 function orphanRecordings(){
   const linked=new Set(D.I.map(i=>i.audio_path).filter(Boolean)),R=(D.TR||[]).filter(t=>!linked.has(t.audio_path)).sort((a,b)=>a.audio_path<b.audio_path?-1:1);

@@ -22,10 +22,13 @@ const sv = async (path: string, body?: unknown, method = "POST") => {
   if (!r.ok) throw new Error(`Sarvam ${path} ${r.status}: ${t.slice(0, 300)}`);
   return t ? JSON.parse(t) : {};
 };
+// every database write must succeed, otherwise stop loudly (a silent failure loses track of paid Sarvam jobs)
+const must = async (q: PromiseLike<{ error: any }>) => { const { error } = await q; if (error) throw new Error("db: " + error.message); };
 const stem = (n: string) => n.replace(/\.[^.]+$/, "");
 
 async function collect() {
-  const { data: rows } = await db.from("transcripts").select("job_id,audio_path,input_name").eq("status", "running").not("job_id", "like", "claim:%");
+  const { data: rows, error: re } = await db.from("transcripts").select("job_id,audio_path,input_name").eq("status", "running").not("job_id", "like", "claim:%");
+  if (re) throw new Error("db: " + re.message);
   const jobs = new Map<string, { audio_path: string; input_name: string }[]>();
   for (const r of rows ?? []) { if (!jobs.has(r.job_id)) jobs.set(r.job_id, []); jobs.get(r.job_id)!.push(r); }
   let done = 0, failed = 0;
@@ -46,11 +49,11 @@ async function collect() {
       if (u) {
         const j = await (await fetch(u)).json();
         const turns = (j.diarized_transcript?.entries ?? []).map((e: any) => ({ s: e.speaker_id, a: e.start_time_seconds, b: e.end_time_seconds, t: e.transcript }));
-        await db.from("transcripts").update({ status: "done", transcript: j.transcript ?? turns.map((x: any) => x.t).join(" "), turns, language: j.language_code ?? null, error: null, updated_at: new Date().toISOString() }).eq("audio_path", f.audio_path);
+        await must(db.from("transcripts").update({ status: "done", transcript: j.transcript ?? turns.map((x: any) => x.t).join(" "), turns, language: j.language_code ?? null, error: null, updated_at: new Date().toISOString() }).eq("audio_path", f.audio_path));
         done++;
       } else {
         const err = (st.job_details ?? []).find((d: any) => stem(d.inputs?.[0]?.file_name ?? "") === stem(f.input_name))?.error_message ?? `job ${st.job_state}`;
-        await db.from("transcripts").update({ status: "failed", error: String(err).slice(0, 500), updated_at: new Date().toISOString() }).eq("audio_path", f.audio_path);
+        await must(db.from("transcripts").update({ status: "failed", error: String(err).slice(0, 500), updated_at: new Date().toISOString() }).eq("audio_path", f.audio_path));
         failed++;
       }
     }
@@ -67,6 +70,7 @@ async function submit() {
   const fail = async (paths: string[], msg: string) => { if (paths.length) await db.from("transcripts").update({ status: "failed", error: msg.slice(0, 500), updated_at: new Date().toISOString() }).in("audio_path", paths); };
   try {
     const job = await sv("", { job_parameters: { model: "saaras:v4", mode: "transcribe", language_code: "hi-IN", with_diarization: true, num_speakers: 2, keyterms: KEYTERMS } });
+    console.log("sarvam job", job.job_id, "files", JSON.stringify(todo));
     const names = todo.map((n, i) => `${i}.${(n.split(".").pop() || "webm").toLowerCase()}`);
     const up = await sv("/upload-files", { job_id: job.job_id, files: names });
     const sent: string[] = [], skipped: string[] = [];
@@ -82,8 +86,9 @@ async function submit() {
     }
     await fail(skipped, "could not read recording");
     if (!sent.length) return 0;
+    // record the job BEFORE starting it, so a paid job is never lost
+    for (const p of sent) await must(db.from("transcripts").update({ job_id: job.job_id, input_name: names[todo.indexOf(p)], updated_at: new Date().toISOString() }).eq("audio_path", p));
     await sv(`/${job.job_id}/start`, {});
-    for (const p of sent) await db.from("transcripts").update({ job_id: job.job_id, input_name: names[todo.indexOf(p)], updated_at: new Date().toISOString() }).eq("audio_path", p);
     return sent.length;
   } catch (e) { await fail(todo, String((e as Error).message ?? e)); throw e; }
 }
