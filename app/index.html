@@ -235,6 +235,9 @@ async function home(){
      <br>${tm?`टीम गिनती अपडेट: ${new Date(tm.at).toLocaleTimeString("hi-IN",{hour:"2-digit",minute:"2-digit"})}`:"टीम गिनती: इंटरनेट मिलने पर दिखेगी (अभी सिर्फ़ आपके इंटरव्यू)"} · <a href="#" id="rf">रीफ़्रेश</a></div>
    ${hasTeams?`<div class="small" style="margin-top:4px">अपनी टीम चुनें:</div>`:""}${teamBar}
    ${!hasTeams&&firstOpen?`<div class="note">अभी का स्टॉप: <b>${esc(firstOpen.ward)} · ${esc(firstOpen.stop)}</b> (${doneAt(firstOpen.stop)}/${firstOpen.n})। यह पूरा होने पर पूरी टीम अगले स्टॉप पर जाए।</div>`:""}
+   ${(!hasTeams&&window.DAY_CASTE&&window.DAY_CASTE[routeDay])?`<details class="rules" style="margin:6px 0"><summary>आज का जाति लक्ष्य (इलाके के अनुसार)</summary>
+     <div style="font-size:13px;line-height:1.8">${window.DAY_CASTE[routeDay].map(([g,n])=>`<span style="display:inline-block;margin:2px 8px 2px 0"><b>${n}</b> ${esc(g)}</span>`).join("")}</div>
+     <div class="small" style="margin-top:4px">कुल ${window.DAY_CASTE[routeDay].reduce((a,b)=>a+b[1],0)} · हर मोहल्ले में उसी की आबादी के अनुसार कोटा रखें।</div></details>`:""}
    <details class="rules"><summary>हर स्टॉप पर नियम</summary><ol>
     <li>हर टीम अपने ज़ोन के स्टॉप एक साथ करे। स्टॉप का लक्ष्य टीम का है — पूरा होते ही टीम अगले स्टॉप पर जाए।</li>
     <li>स्टॉप पर पहुँचकर आपस में गलियाँ/दिशा बाँट लें, ताकि एक ही घर पर दो लोग न जाएँ।</li>
