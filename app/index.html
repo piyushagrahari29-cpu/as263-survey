@@ -57,6 +57,7 @@ a.link{color:var(--acc);font-size:14px}
 .days button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:14px}
 .days button.act{background:var(--acc);color:#fff;border-color:var(--acc)}
 details.rules{font-size:14px;color:var(--mut);margin:8px 0}details.rules li{margin:4px 0}
+.teamhd{margin:14px 0 6px;padding:8px 10px;background:#f3eee7;border-left:4px solid var(--acc);border-radius:6px}.teamhd b{font-size:15px}
 .rec{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:4px;animation:bl 1s infinite}
 @keyframes bl{50%{opacity:.2}}
 </style>
@@ -185,7 +186,7 @@ async function loadTeam(day){
     try{localStorage.setItem("teamProg",JSON.stringify(TEAM))}catch(e){}return true}catch(e){return false}}
 const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const fmtDay=d=>new Date(d+"T00:00:00").toLocaleDateString("hi-IN",{day:"numeric",month:"short",weekday:"short"});
-let routeDay=null,lastStop=null;
+let routeDay=null,lastStop=null,myTeam=localStorage.getItem("myTeam")||"all";
 async function home(){
   cur=null;
   const R=(await all("records")).filter(r=>r.interviewer===me.id);
@@ -197,30 +198,53 @@ async function home(){
   const ownAt=id=>R.filter(r=>r.status==="complete"&&r.answers?.Q2a_stop===id).length;
   const tm=TEAM[routeDay],doneAt=id=>Math.max(ownAt(id),tm?.c?.[id]||0);
   const dayStops=mine.filter(s=>s.date===routeDay);
+  const TEAMS=window.TEAMS||{};
+  const teamsInDay=[...new Set(dayStops.map(s=>s.team).filter(Boolean))];
+  const hasTeams=teamsInDay.length>0;
+  if(hasTeams&&myTeam&&myTeam!=="all"&&!teamsInDay.includes(myTeam))myTeam="all";
   const dayTarget=dayStops.reduce((t,s)=>t+s.n,0),dayDone=dayStops.reduce((t,s)=>t+Math.min(doneAt(s.stop),s.n),0);
+  // one stop card
+  const card=(s,no)=>{const d=doneAt(s.stop);return `<div class="stop ${d>=s.n?"done":""}">
+     <div class="hd"><div><span class="no">${no}</span><b>${esc(s.ward)}</b> <span class="small">${esc(s.stop)}</span></div><div class="big">${Math.min(d,s.n)}/${s.n}</div></div>
+     <div class="meta">भाग ${esc(s.booth)} · <b>${esc(s.lm)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.lmQ)}">📍 मतदान केंद्र नक्शा</a>
+     <div class="meta">अनुभाग: <b>${esc(s.loc)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.locQ)}">📍 मोहल्ला नक्शा</a>
+     <div class="meta">शुरुआती मकान नं.: <b style="font-size:18px;color:var(--ink)">${esc(s.house)}</b></div>
+     <div class="meta">रिज़र्व पॉइंट: ${esc(s.reserve)}</div>
+     <button class="btn" data-stop="${esc(s.stop)}">इस स्टॉप पर इंटरव्यू शुरू करें</button></div>`};
+  // render one team's section (header + current-stop note + its stop cards)
+  const teamSection=(t)=>{const ts=dayStops.filter(s=>s.team===t),info=TEAMS[t]||{},
+    tgt=ts.reduce((x,s)=>x+s.n,0),dn=ts.reduce((x,s)=>x+Math.min(doneAt(s.stop),s.n),0),
+    open=ts.find(s=>doneAt(s.stop)<s.n);
+    return `<div class="teamhd"><b>${esc(info.label||("टीम "+t))}</b>
+      <div class="small">${info.members?info.members+" सर्वेयर · ":""}लक्ष्य ${tgt} · पूरे ${dn}${info.base?` · बेस: ${esc(info.base)}`:""}</div>
+      ${open?`<div class="note" style="margin:6px 0">अभी का स्टॉप: <b>${esc(open.ward)} · ${esc(open.stop)}</b> (${doneAt(open.stop)}/${open.n})</div>`:`<div class="note" style="margin:6px 0">इस टीम के सभी स्टॉप पूरे।</div>`}
+      ${(window.TEAM_CASTE&&window.TEAM_CASTE[t])?`<details class="rules" style="margin:4px 0"><summary>जाति लक्ष्य (इस टीम के इलाके के अनुसार)</summary>
+        <div style="font-size:13px;line-height:1.7">${window.TEAM_CASTE[t].map(([g,n])=>`<span style="display:inline-block;margin:2px 8px 2px 0"><b>${n}</b> ${esc(g)}</span>`).join("")}</div>
+        <div class="small" style="margin-top:4px">यह इलाका ${t==="A"?"करीब 94% मुस्लिम":t==="B"?"करीब 65% मुस्लिम":"मिला-जुला"} है, इसलिए कोटा उसी के अनुसार है।</div></details>`:""}</div>
+      ${ts.map((s,i)=>card(s,i+1)).join("")}`};
+  const shownTeams=(myTeam&&myTeam!=="all")?[myTeam]:teamsInDay;
+  const stopsHtml=hasTeams?shownTeams.map(teamSection).join(""):dayStops.map((s,i)=>card(s,i+1)).join("");
   const firstOpen=dayStops.find(s=>doneAt(s.stop)<s.n);
+  const teamBar=hasTeams?`<div class="days" style="margin-top:6px">
+     <button data-tm="all" class="${myTeam==="all"||!myTeam?"act":""}">सभी टीम</button>
+     ${teamsInDay.map(t=>`<button data-tm="${t}" class="${myTeam===t?"act":""}">${t==="Z2"?"ज़ोन 2":"टीम "+t}</button>`).join("")}</div>`:"";
   const route=!mine.length?`<div class="note">कोई रूट तय नहीं है। सुपरवाइज़र से संपर्क करें, या नीचे "स्टॉप के बिना इंटरव्यू" चुनें।</div>`:`
-   <h2 style="margin-top:14px">टीम रूट · सभी सर्वेयर साथ</h2>
+   <h2 style="margin-top:14px">${hasTeams?"आज का प्लान · ज़ोन/टीम":"टीम रूट · सभी सर्वेयर साथ"}</h2>
    <div class="days">${days.map(d=>`<button data-d="${d}" class="${d===routeDay?"act":""}">${fmtDay(d)}${d===today()?" · आज":""}</button>`).join("")}</div>
-   <div class="small">${routeDay===today()?"आज":fmtDay(routeDay)} का टीम लक्ष्य: <b>${dayTarget} इंटरव्यू</b> · ${dayStops.length} स्टॉप · टीम ने पूरे किए: <b>${dayDone}</b>
+   <div class="small">${routeDay===today()?"आज":fmtDay(routeDay)} का कुल लक्ष्य: <b>${dayTarget} इंटरव्यू</b> · ${dayStops.length} स्टॉप · पूरे: <b>${dayDone}</b>
      <br>${tm?`टीम गिनती अपडेट: ${new Date(tm.at).toLocaleTimeString("hi-IN",{hour:"2-digit",minute:"2-digit"})}`:"टीम गिनती: इंटरनेट मिलने पर दिखेगी (अभी सिर्फ़ आपके इंटरव्यू)"} · <a href="#" id="rf">रीफ़्रेश</a></div>
-   ${firstOpen?`<div class="note">अभी का स्टॉप: <b>${esc(firstOpen.ward)} · ${esc(firstOpen.stop)}</b> (${doneAt(firstOpen.stop)}/${firstOpen.n})। यह पूरा होने पर पूरी टीम अगले स्टॉप पर जाए।</div>`:dayStops.length?`<div class="note">आज के सभी स्टॉप पूरे हो गए।</div>`:""}
+   ${hasTeams?`<div class="small" style="margin-top:4px">अपनी टीम चुनें:</div>`:""}${teamBar}
+   ${!hasTeams&&firstOpen?`<div class="note">अभी का स्टॉप: <b>${esc(firstOpen.ward)} · ${esc(firstOpen.stop)}</b> (${doneAt(firstOpen.stop)}/${firstOpen.n})। यह पूरा होने पर पूरी टीम अगले स्टॉप पर जाए।</div>`:""}
    <details class="rules"><summary>हर स्टॉप पर नियम</summary><ol>
-    <li>पूरी टीम एक साथ एक स्टॉप पर काम करे। स्टॉप का लक्ष्य टीम का है — पूरा होते ही सब अगले स्टॉप पर जाएँ।</li>
+    <li>हर टीम अपने ज़ोन के स्टॉप एक साथ करे। स्टॉप का लक्ष्य टीम का है — पूरा होते ही टीम अगले स्टॉप पर जाए।</li>
     <li>स्टॉप पर पहुँचकर आपस में गलियाँ/दिशा बाँट लें, ताकि एक ही घर पर दो लोग न जाएँ।</li>
     <li>नक्शे से मतदान केंद्र (लैंडमार्क) पहुँचें, वहाँ अनुभाग/मोहल्ला पूछें।</li>
     <li>दिए गए मकान नंबर से शुरू करें, फिर उसी तरफ़ हर तीसरा घर (2 घर छोड़कर)। बाईं ओर की गलियों में मुड़ें।</li>
     <li>एक घर से एक ही इंटरव्यू; पुरुष-महिला बारी-बारी; वार्ड का उम्र/जाति कोटा देखें।</li>
     <li>घर बंद / मना / योग्य मतदाता नहीं → अगला घर।</li>
     <li>मकान न मिले तो लैंडमार्क के पास उस मोहल्ले के पहले घर से शुरू करें; मोहल्ला खत्म हो जाए तो रिज़र्व पॉइंट पर जाएँ।</li>
-    <li>वार्ड से बाहर न जाएँ। GPS चालू रखें।</li></ol></details>
-   ${dayStops.map(s=>{const d=doneAt(s.stop);return `<div class="stop ${d>=s.n?"done":""}">
-     <div class="hd"><div><span class="no">${dayStops.indexOf(s)+1}</span><b>${esc(s.ward)}</b> <span class="small">${esc(s.stop)}</span></div><div class="big">${Math.min(d,s.n)}/${s.n}</div></div>
-     <div class="meta">भाग ${esc(s.booth)} · <b>${esc(s.lm)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.lmQ)}">📍 मतदान केंद्र नक्शा</a>
-     <div class="meta">अनुभाग: <b>${esc(s.loc)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.locQ)}">📍 मोहल्ला नक्शा</a>
-     <div class="meta">शुरुआती मकान नं.: <b style="font-size:18px;color:var(--ink)">${esc(s.house)}</b></div>
-     <div class="meta">रिज़र्व पॉइंट: ${esc(s.reserve)}</div>
-     <button class="btn" data-stop="${esc(s.stop)}">इस स्टॉप पर इंटरव्यू शुरू करें</button></div>`}).join("")}`;
+    <li>अपने ज़ोन/वार्ड से बाहर न जाएँ। GPS चालू रखें।</li></ol></details>
+   ${stopsHtml}`;
   app.innerHTML=`<div class="card"><div class="sec">Logged in · ${esc(me.id)}</div><h2>नमस्ते ${esc(me.name)}</h2>
    <div class="kpis"><div class="kpi"><b>${T.filter(r=>r.status==="complete").length}</b><span>complete today</span></div>
    <div class="kpi"><b>${T.filter(r=>r.status==="screenout").length}</b><span>screened out</span></div>
@@ -232,7 +256,8 @@ async function home(){
    <p class="small" id="syncMsg"></p></div>`;
   $("#go").onclick=()=>startInterview(null);
   app.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>startInterview(mine.find(s=>s.stop===b.dataset.stop&&s.date===routeDay)));
-  app.querySelectorAll(".days button").forEach(b=>b.onclick=()=>{routeDay=b.dataset.d;home();loadTeam(routeDay).then(ok=>ok&&!cur&&$("#go")&&home())});
+  app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{routeDay=b.dataset.d;home();loadTeam(routeDay).then(ok=>ok&&!cur&&$("#go")&&home())});
+  app.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{myTeam=b.dataset.tm;localStorage.setItem("myTeam",myTeam);home()});
   $("#rf")&&($("#rf").onclick=e=>{e.preventDefault();loadTeam(routeDay).then(ok=>{if(!cur&&$("#go"))home()})});
   // refresh team counts in the background at most every 2 minutes
   if(routeDay&&(!tm||Date.now()-tm.at>120000))loadTeam(routeDay).then(ok=>{if(ok&&!cur&&$("#go"))home()});
