@@ -139,11 +139,82 @@ function computeFlags(){
 }
 
 /* ---------------- Layout ---------------- */
-const TABS=[["progress","Progress"],["route","Route plan"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"]];
+const TABS=[["progress","Progress"],["caste","Caste target"],["route","Route plan"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"]];
 function renderNav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?"act":""}">${l}</button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderNav();show(tab)})}
-function show(t){({progress,route:routeTab,quality,map:mapTab,backchecks,analysis,team})[t]()}
+function show(t){({progress,caste:casteTab,route:routeTab,quality,map:mapTab,backchecks,analysis,team})[t]()}
 const count=(arr,f)=>arr.reduce((m,x)=>{const k=f(x)??"—";m[k]=(m[k]||0)+1;return m},{});
+
+/* ---------------- Caste target (AC-wise, from 5 Dec caste classification) ---------------- */
+// Target shares of the seat electorate. pct = % of the whole sample. codes = app Q2d caste codes that roll up here.
+// Vaishya/Bania spans General(14%)+OBC(4%) in the source; the app does not split it, so it is shown once at 18%.
+const CASTE_TARGET=[
+ {g:"ब्राह्मण · Brahmin",b:"General",pct:12,codes:["1"]},
+ {g:"ठाकुर/क्षत्रिय · Thakur",b:"General",pct:3,codes:["2"]},
+ {g:"कायस्थ · Kayastha",b:"General",pct:5,codes:["3"]},
+ {g:"वैश्य/बनिया · Vaishya/Bania",b:"General",pct:18,codes:["4","5","6"],note:"incl. Kesarwani & Agrahari; spans General+OBC"},
+ {g:"खत्री/पंजाबी · Khatri/Punjabi",b:"General",pct:1.8,codes:["24"]},
+ {g:"भूमिहार · Bhumihar",b:"General",pct:0.6,codes:["25"]},
+ {g:"अन्य सामान्य · Other General",b:"General",pct:2.6,codes:["23","26"]},
+ {g:"निषाद/केवट/मल्लाह · Nishad",b:"OBC",pct:5,codes:["10"]},
+ {g:"यादव · Yadav",b:"OBC",pct:3.3,codes:["7"]},
+ {g:"कुर्मी/पटेल · Kurmi/Patel",b:"OBC",pct:2,codes:["8"]},
+ {g:"प्रजापति/विश्वकर्मा · Prajapati",b:"OBC",pct:1.4,codes:["12"]},
+ {g:"मौर्य/कुशवाहा · Maurya/Kushwaha",b:"OBC",pct:1,codes:["9"]},
+ {g:"पाल/गड़रिया · Pal",b:"OBC",pct:1,codes:["11"]},
+ {g:"अन्य पिछड़ा · Other OBC",b:"OBC",pct:2.3,codes:["13"]},
+ {g:"जाटव/चमार · Jatav",b:"SC",pct:2,codes:["14"]},
+ {g:"पासी · Pasi",b:"SC",pct:2,codes:["15"]},
+ {g:"धोबी · Dhobi",b:"SC",pct:1,codes:["16"]},
+ {g:"अन्य अनुसूचित जाति · Other SC",b:"SC",pct:2,codes:["17"]},
+ {g:"मुस्लिम (सभी) · Muslim (all)",b:"Muslim",pct:34,codes:["18","19","20","21","22"]},
+];
+const BLOC_TARGET={General:39,OBC:20,SC:7,Muslim:34};
+const BLOC_COLOR={General:"#9a3412",OBC:"#1e40af",SC:"#166534",Muslim:"#6d28d9"};
+const MUSLIM_CODES=new Set(["18","19","20","21","22"]);
+let CASTE_N=+(localStorage.getItem("casteN")||1200);
+function blocOf(i){const c=(i.answers||{}).Q2d,cat=(i.answers||{}).Q2e;
+  if(MUSLIM_CODES.has(c))return"Muslim";
+  if(cat==="1")return"General";if(cat==="2")return"OBC";if(cat==="3")return"SC";return"—"}
+function casteTab(){
+  const V=D.I.filter(i=>i.valid),N=CASTE_N;
+  const td=istDate(new Date());
+  // bloc summary (reliable: category + Muslim by caste)
+  const blocRows=Object.keys(BLOC_TARGET).map(b=>{
+    const tgt=Math.round(BLOC_TARGET[b]/100*N),got=V.filter(i=>blocOf(i)===b).length;
+    return {b,pct:BLOC_TARGET[b],tgt,got}});
+  const uncl=V.filter(i=>blocOf(i)==="—").length;
+  // caste detail
+  const rows=CASTE_TARGET.map(r=>{const tgt=Math.round(r.pct/100*N),
+    got=V.filter(i=>r.codes.includes((i.answers||{}).Q2d)).length,
+    today=V.filter(i=>istDate(i.started_at)===td&&r.codes.includes((i.answers||{}).Q2d)).length;
+    return {...r,tgt,got,today,gap:Math.max(0,tgt-got)}});
+  const bar=(got,tgt,col)=>{const p=tgt?Math.min(100,100*got/tgt):0;
+    return `<div class="bar" style="width:120px;height:12px;background:#eee;border-radius:6px;overflow:hidden;display:inline-block;vertical-align:middle"><i style="display:block;height:100%;width:${p}%;background:${col}"></i></div>`};
+  app.innerHTML=`
+   <div class="filters" style="align-items:center">
+     <b>AC-wise caste target</b>
+     <span class="muted">sample size</span>
+     <select id="cn">${[800,1000,1200,1500,2000].map(n=>`<option ${n===N?"selected":""}>${n}</option>`).join("")}</select>
+     <span class="muted">· targets from the 5 Dec caste classification · ${V.length} valid interviews so far</span>
+   </div>
+   <div class="kpis">${blocRows.map(r=>`<div class="kpi"><b style="color:${BLOC_COLOR[r.b]}">${r.got}/${r.tgt}</b><span>${r.b} · ${r.pct}% · ${pct(r.got,r.tgt)}</span></div>`).join("")}
+     <div class="kpi ${uncl?"warn":""}"><b>${uncl}</b><span>unclassified caste</span></div></div>
+   <div class="card"><h2>Bloc target vs collected</h2>
+     <table><tr><th>Bloc</th><th class="n">Target %</th><th class="n">Target</th><th class="n">Collected</th><th>Progress</th><th class="n">Remaining</th></tr>
+     ${blocRows.map(r=>`<tr><td><b style="color:${BLOC_COLOR[r.b]}">${r.b}</b></td><td class="n">${r.pct}%</td><td class="n">${r.tgt}</td><td class="n"><b>${r.got}</b></td><td>${bar(r.got,r.tgt,BLOC_COLOR[r.b])} ${pct(r.got,r.tgt)}</td><td class="n">${Math.max(0,r.tgt-r.got)}</td></tr>`).join("")}
+     <tr style="background:#faf8f5"><td><b>Total</b></td><td class="n">100%</td><td class="n"><b>${N}</b></td><td class="n"><b>${V.length}</b></td><td></td><td class="n">${Math.max(0,N-V.length)}</td></tr></table>
+     <p class="muted">Bloc = caste category (Q2e); Muslim counted from caste (Q2d). This is the reliable quota.</p></div>
+   <div class="card"><h2>Caste-group target vs collected</h2>
+     <table><tr><th>Caste / community</th><th>Bloc</th><th class="n">Target %</th><th class="n">Target</th><th class="n">Collected</th><th class="n">Today</th><th>Progress</th><th class="n">Remaining</th></tr>
+     ${rows.map(r=>`<tr><td>${esc(r.g)}${r.note?` <span class="muted" title="${esc(r.note)}">*</span>`:""}</td><td><span style="color:${BLOC_COLOR[r.b]}">${r.b}</span></td><td class="n">${r.pct}%</td><td class="n">${r.tgt}</td><td class="n"><b>${r.got}</b></td><td class="n">${r.today||""}</td><td>${bar(r.got,r.tgt,BLOC_COLOR[r.b])} ${pct(r.got,r.tgt)}</td><td class="n ${r.gap?"":"muted"}">${r.gap}</td></tr>`).join("")}</table>
+     <p class="muted">* वैश्य/बनिया target 18% combines General Bania (14%) and OBC Bania (4%); the app stores Vaishya as one group. Caste codes are matched from Q2d.</p></div>
+   <div class="card"><h2>Zone-wise caste target (planning)</h2>
+     <p class="muted">The seat sample (${N}) split into 3 equal field zones of ${Math.round(N/3)} each. Same caste shares applied to every zone, so the three columns add up to the AC target. If you have ward-level caste estimates, tell me and I will weight the zones.</p>
+     <table><tr><th>Caste / community</th><th class="n">Kareli (${Math.round(N/3)})</th><th class="n">Bazaar (${Math.round(N/3)})</th><th class="n">Naini (${N-2*Math.round(N/3)})</th><th class="n">AC total</th></tr>
+     ${rows.map(r=>{const z=Math.round(r.pct/100*Math.round(N/3));return `<tr><td>${esc(r.g)}</td><td class="n">${z}</td><td class="n">${z}</td><td class="n">${r.tgt-2*z}</td><td class="n"><b>${r.tgt}</b></td></tr>`}).join("")}</table></div>`;
+  $("#cn").onchange=e=>{CASTE_N=+e.target.value;localStorage.setItem("casteN",CASTE_N);casteTab()};
+}
 
 /* ---------------- Progress ---------------- */
 // Sample composition by caste, caste category, past vote etc. (valid interviews), optionally for one मोहल्ला.
