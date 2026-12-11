@@ -314,7 +314,7 @@ function render(){
   app.innerHTML=`<div class="prog"><i style="width:${Math.round(100*cur.idx/cur.Q.length)}%"></i></div>
    <div class="card"><div class="sec">${esc(q.sec)} · ${esc(q.id)}</div><div class="q">${esc(text)}</div>${note?`<div class="note">${esc(note)}</div>`:""}${body}
    <div class="btns"><button class="btn alt" id="back" ${cur.hist.length?"":"disabled"}>Back</button><button class="btn" id="next">Next</button></div></div>
-   <div class="small">${esc(cur.uid)} · ${Math.round((Date.now()-Date.parse(cur.start))/60000)} min · <a class="link" id="abort">Abandon interview</a></div>`;
+   <div class="small">${esc(cur.uid)} · <a class="link" id="abort">Abandon interview</a></div>`;
   app.querySelectorAll(".opt").forEach(el=>el.onclick=()=>{
     const n=el.dataset.n,k=el.dataset.k;saveInputs(q);
     if(el.dataset.m==="1"){let v=a[n]||[];if(isExcl(q,k))v=v.includes(k)?[]:[k];else{v=v.filter(x=>!isExcl(q,x));v=v.includes(k)?v.filter(x=>x!==k):(v.length<q.max?[...v,k]:v)}a[n]=v}

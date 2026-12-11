@@ -125,7 +125,6 @@ function computeFlags(){
   D.I.forEach(i=>{
     const f=[];
     if(i.status==="complete"){
-      if(i.duration_sec<CFG.minInterviewSec)f.push("short");
       if(!i.audio_path)f.push("no audio");else if(i.audio_bytes<i.duration_sec*1000)f.push("audio too small");
       if(i.gps_lat==null)f.push("no GPS");else if(i.gps_acc>CFG.maxGpsAccuracyM)f.push("weak GPS");
       if(clustered.has(i.uid))f.push("GPS cluster");
@@ -262,7 +261,6 @@ function progress(){
    <div class="kpi bad"><b>${C.filter(i=>i.qc_status==="rejected").length}</b><span>rejected (need replacing)</span></div>
    <div class="kpi"><b>${SO.length}</b><span>screened out (${pct(SO.length,D.I.length)} of contacts)</span></div>
    <div class="kpi ${women<CFG.minWomenShare?"bad":"ok"}"><b>${pct(V.filter(i=>i.gender==="F").length,V.length)}</b><span>women in valid sample</span></div>
-   <div class="kpi"><b>${C.length?Math.round(C.reduce((s,i)=>s+i.duration_sec,0)/C.length/60):0} min</b><span>average interview length</span></div>
   </div>
   <div class="cols">
    <div class="card"><h2>By मोहल्ला</h2><div class="scroll" style="max-height:420px"><table><tr><th>मोहल्ला</th><th class="n">Valid</th><th class="n">Today</th><th class="n">Women</th><th class="n">Flagged</th><th class="n">Rejected</th></tr>
@@ -276,9 +274,9 @@ function progress(){
       return `<h3>Why not on the voter list (Q1c)</h3><table>${Object.entries(count(R,i=>i.answers.Q1c)).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td>${lab(ol,k)}</td><td class="n">${v}</td><td class="n muted">${pct(v,R.length)}</td></tr>`).join("")}</table>`})()}</div>
   </div>
   <div class="card" id="mixCard"></div>
-  <div class="card"><h2>By interviewer</h2><div class="scroll"><table><tr><th>ID</th><th>Name</th><th>Area</th><th class="n">Today</th><th class="n">Complete</th><th class="n">Screen-out</th><th class="n">Flagged</th><th class="n">Rejected</th><th class="n">Avg min</th><th>Last interview</th></tr>
+  <div class="card"><h2>By interviewer</h2><div class="scroll"><table><tr><th>ID</th><th>Name</th><th>Area</th><th class="n">Today</th><th class="n">Complete</th><th class="n">Screen-out</th><th class="n">Flagged</th><th class="n">Rejected</th><th>Last interview</th></tr>
    ${D.T.map(t=>{const x=D.I.filter(i=>i.interviewer_id===t.id),c=x.filter(i=>i.status==="complete"),fl=c.filter(i=>i.flags.length).length,last=x[x.length-1];
-     return `<tr><td>${esc(t.id)}</td><td>${esc(t.name)}${t.active?"":" <span class=muted>(inactive)</span>"}</td><td>${esc(AREA[t.area]||t.area||"")}</td><td class="n">${c.filter(i=>istDate(i.started_at)===td).length}</td><td class="n">${c.length}</td><td class="n">${x.length-c.length}</td><td class="n" style="${c.length&&fl/c.length>.25?"color:var(--bad);font-weight:700":""}">${fl} (${pct(fl,c.length)})</td><td class="n">${c.filter(i=>i.qc_status==="rejected").length}</td><td class="n">${c.length?Math.round(c.reduce((s,i)=>s+i.duration_sec,0)/c.length/60):"—"}</td><td>${last?istTime(last.started_at):"—"}</td></tr>`}).join("")}</table></div></div>`;
+     return `<tr><td>${esc(t.id)}</td><td>${esc(t.name)}${t.active?"":" <span class=muted>(inactive)</span>"}</td><td>${esc(AREA[t.area]||t.area||"")}</td><td class="n">${c.filter(i=>istDate(i.started_at)===td).length}</td><td class="n">${c.length}</td><td class="n">${x.length-c.length}</td><td class="n" style="${c.length&&fl/c.length>.25?"color:var(--bad);font-weight:700":""}">${fl} (${pct(fl,c.length)})</td><td class="n">${c.filter(i=>i.qc_status==="rejected").length}</td><td>${last?istTime(last.started_at):"—"}</td></tr>`}).join("")}</table></div></div>`;
   mixCard();
 }
 
@@ -334,8 +332,8 @@ function quality(){
     <select id="fi"><option value="">All interviewers</option>${D.T.map(t=>`<option ${QF.int===t.id?"selected":""}>${esc(t.id)}</option>`).join("")}</select>
     <span class="muted">${X.length} interviews</span>
     ${QF.show==="pending"?`<button class="b alt" id="bulk">Accept all unflagged shown</button>`:""}</div>
-   <div class="split"><div class="card"><div class="scroll"><table><tr><th>When</th><th>Interviewer</th><th>मोहल्ला</th><th class="n">Min</th><th>Flags</th><th>Status</th></tr>
-    ${X.slice(0,500).map(i=>`<tr class="click" data-u="${esc(i.uid)}" style="${QF.sel===i.uid?"background:#fff1e8":""}"><td>${istTime(i.started_at)}</td><td>${esc(i.interviewer_id)}</td><td>${esc(i.locality||"—")}${i.answers?.Q2a_stop?` <span class="muted">${esc(i.answers.Q2a_stop)}</span>`:""}</td><td class="n">${Math.round(i.duration_sec/60)}</td><td>${i.flags.map(f=>`<span class="tag">${f}</span>`).join("")}</td><td><span class="st ${i.qc_status}">${i.qc_status}</span></td></tr>`).join("")||"<tr><td colspan=6 class=muted>Nothing here</td></tr>"}</table></div></div>
+   <div class="split"><div class="card"><div class="scroll"><table><tr><th>When</th><th>Interviewer</th><th>मोहल्ला</th><th>Flags</th><th>Status</th></tr>
+    ${X.slice(0,500).map(i=>`<tr class="click" data-u="${esc(i.uid)}" style="${QF.sel===i.uid?"background:#fff1e8":""}"><td>${istTime(i.started_at)}</td><td>${esc(i.interviewer_id)}</td><td>${esc(i.locality||"—")}${i.answers?.Q2a_stop?` <span class="muted">${esc(i.answers.Q2a_stop)}</span>`:""}</td><td>${i.flags.map(f=>`<span class="tag">${f}</span>`).join("")}</td><td><span class="st ${i.qc_status}">${i.qc_status}</span></td></tr>`).join("")||"<tr><td colspan=5 class=muted>Nothing here</td></tr>"}</table></div></div>
    <div class="card" id="detail"><p class="muted">Select an interview to listen to it and accept or reject it.</p></div></div>`;
   $("#fs").onchange=e=>{QF.show=e.target.value;quality()};$("#fa").onchange=e=>{QF.loc=e.target.value;quality()};$("#fi").onchange=e=>{QF.int=e.target.value;quality()};
   app.querySelectorAll("tr.click").forEach(r=>r.onclick=()=>{QF.sel=r.dataset.u;app.querySelectorAll("tr.click").forEach(x=>x.style.background="");r.style.background="#fff1e8";detail(r.dataset.u)});
@@ -358,7 +356,7 @@ function lab(list,v){if(v==null||v==="")return '<span class="muted">—</span>';
 async function detail(uid){
   const i=D.I.find(x=>x.uid===uid),a=i.answers||{},bc=D.B.find(b=>b.uid===uid);
   $("#detail").innerHTML=`<h2>${esc(uid)}</h2>
-   <p class="muted">${esc(i.interviewer_id)} · ${istTime(i.started_at)} · ${Math.round(i.duration_sec/60)} min · GPS ${i.gps_lat!=null?`<a target="_blank" href="https://www.google.com/maps?q=${i.gps_lat},${i.gps_lng}">${i.gps_lat}, ${i.gps_lng}</a> ±${i.gps_acc}m`:"missing"}</p>
+   <p class="muted">${esc(i.interviewer_id)} · ${istTime(i.started_at)} · GPS ${i.gps_lat!=null?`<a target="_blank" href="https://www.google.com/maps?q=${i.gps_lat},${i.gps_lng}">${i.gps_lat}, ${i.gps_lng}</a> ±${i.gps_acc}m`:"missing"}</p>
    ${i.flags.length?`<p>${i.flags.map(f=>`<span class="tag">${f}</span>`).join("")}</p>`:""}
    ${i.audio_path?`<button class="b alt" id="play">▶ Load recording</button><div id="aud"></div>`:`<p style="color:var(--bad)">No recording</p>`}
    ${bc?`<p class="muted">Back-check: <b>${esc(bc.result||"not yet called")}</b> ${esc(bc.note||"")}</p>`:""}
