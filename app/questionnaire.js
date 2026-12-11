@@ -17,8 +17,20 @@ window.LISTS = {
     "चक भटाई","मलाकराज","कृष्णा नगर","शाहगंज गढीसराय","तुलसीपुर","चक रधुनाथ","नई बस्ती","अतरसुइया","चौखण्डी","काशीराज नगर",
     "नैनी दादरी","सदियापुर","जहांगीराबाद","आजाद स्क्वायर","चक दोंदी","नारायण सिंह नगर","दायराशाह","सिविल लाइन","अरैल","चौक गंगादास","दरियाबाद भाग द्वितीय"],
 
-  // PLACEHOLDER — replace with the backend caste list (all Hindu and Muslim castes of the seat). Keep order fixed once fieldwork starts.
-  castes: ["ब्राह्मण","ठाकुर/क्षत्रिय","कायस्थ","वैश्य – केसरवानी","वैश्य – अग्रहरि","वैश्य – अन्य","यादव","कुर्मी/पटेल","मौर्य/कुशवाहा","निषाद/केवट/मल्लाह","पाल/गड़रिया","प्रजापति","अन्य पिछड़ी (हिंदू)","जाटव/चमार","पासी","धोबी","अन्य अनुसूचित जाति","अंसारी","कुरैशी","शेख","पठान","अन्य मुस्लिम","ईसाई/सिख/अन्य","खत्री/पंजाबी","भूमिहार","बंगाली"],
+  // Caste options for Q2d as explicit [code, label]. CODES ARE FIXED — never change a code once fieldwork starts
+  // (codes are stored in the data). To retire an option, remove its row here; to add one, give it a new unused code.
+  // Display order is grouped by bloc for the surveyor. Retired Muslim sub-caste codes 18–21 (अंसारी/कुरैशी/शेख/पठान)
+  // are intentionally not shown — Muslims are now one option (code 22, मुस्लिम) — but old data keeps those codes.
+  casteList: [
+    ["1","ब्राह्मण"],["2","ठाकुर/क्षत्रिय"],["3","कायस्थ"],
+    ["4","केसरवानी"],["5","अग्रहरि"],["6","वैश्य/बनिया – अन्य"],
+    ["24","खत्री/पंजाबी"],["25","भूमिहार"],["26","बंगाली"],
+    ["7","यादव"],["8","कुर्मी/पटेल"],["9","मौर्य/कुशवाहा"],["10","निषाद/केवट/मल्लाह"],
+    ["11","पाल/गड़रिया"],["12","प्रजापति"],["27","सोनार"],["13","अन्य पिछड़ी (हिंदू)"],
+    ["14","जाटव/चमार"],["15","पासी"],["16","धोबी"],["17","अन्य अनुसूचित जाति"],
+    ["22","मुस्लिम"],
+    ["23","ईसाई/सिख/अन्य"],
+  ],
 
   // Fill before fieldwork (PDF leaves these open). Empty = shown as a [bracket] placeholder.
   scenario: { Q12e_party:"" }
@@ -127,7 +139,7 @@ function buildQuestions(rotate=true){
       text:"“आपकी उम्र कितने साल है?”",note:"पूरे सालों में सही उम्र लिखें। 18 से कम हो तो इंटरव्यू समाप्त हो जाएगा।"},
     {id:"Q2d",label:"Caste",sec:"क · पात्रता",type:"select",cs:true,text:"“आपकी जाति क्या है?”",
       note:"खुलकर पूछें और जाति सूची में कोड करें। उपजाति बताएँ तो वही चुनें। धर्म अलग से न पूछें।",
-      options:[...opts(L.castes),["97","अन्य (Other) — लिखें","text"]]},
+      options:[...L.casteList,["97","अन्य (Other) — लिखें","text"]]},
     {id:"Q2e",label:"Caste category",sec:"क · पात्रता",type:"single",cs:true,text:"“आप किस वर्ग में आते हैं — सामान्य, पिछड़ा वर्ग, अनुसूचित जाति या अनुसूचित जनजाति?”",
       note:"उत्तरदाता जो बताए वही दर्ज करें।",
       options:[["1","सामान्य (General)"],["2","अन्य पिछड़ा वर्ग (OBC)"],["3","अनुसूचित जाति (SC)"],["4","अनुसूचित जनजाति (ST)"]]},
