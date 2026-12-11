@@ -380,13 +380,12 @@ function trBar(){const c={done:0,running:0,failed:0};(D.TR||[]).forEach(t=>c[t.s
   const withAudio=D.I.filter(i=>i.audio_path).length,none=D.I.filter(i=>i.audio_path&&!(D.TR||[]).some(t=>t.audio_path===i.audio_path)).length;
   return `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px"><b>Transcripts</b>
    <span>${c.done} ready</span><span class="muted">${c.running} in progress · ${none} not started${c.failed?` · <span style="color:var(--bad)">${c.failed} failed</span>`:""}</span>
-   <span class="muted">Runs automatically every 10 min.</span><button class="b alt" id="trnow">Transcribe now</button><span id="trmsg" class="muted"></span></div>`}
+   <span class="muted">Runs automatically every 10 min.</span><span id="trmsg" class="muted"></span></div>`}
 async function trNow(){const m=$("#trmsg");if(m)m.textContent="Working… (can take up to a minute)";
   try{const r=await(await fetch(FN_URL,{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey},body:"{}"})).json();
     if(!r.ok){m.innerHTML=`<span style="color:var(--bad)">${esc(r.error)}</span>`;return}
     m.textContent=`Sent ${r.sent} · collected ${r.done}${r.failed?` · ${r.failed} failed`:""}`;
     D.TR=await getAll("transcripts","select=audio_path,status,error,updated_at");}catch(e){m.textContent="Could not reach the transcriber: "+e.message}}
-document.addEventListener("click",e=>{if(e.target&&e.target.id==="trnow")trNow()});
 async function showTranscript(path,sel){const box=$(sel);if(!box)return;
   try{const [t]=await api(`/transcripts?audio_path=eq.${encodeURIComponent(path)}&select=*`);
     if(!t){box.innerHTML=`<span class="muted">Not transcribed yet — it will be within ~10–20 minutes.</span>`;return}
