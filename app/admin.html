@@ -124,6 +124,7 @@ function computeFlags(){
   Object.values(groups).forEach(g=>g.forEach(i=>{const near=g.filter(j=>dist(i.gps_lat,i.gps_lng,j.gps_lat,j.gps_lng)<=CFG.clusterMeters);if(near.length>=4)near.forEach(j=>clustered.add(j.uid))}));
   D.I.forEach(i=>{
     const f=[];
+    if(i.flags_cleared){i.flags=f;i.valid=i.status==="complete"&&i.qc_status!=="rejected";return;}
     if(i.status==="complete"){
       if(!i.audio_path)f.push("no audio");else if(i.audio_bytes<i.duration_sec*1000)f.push("audio too small");
       if(i.gps_lat==null)f.push("no GPS");else if(i.gps_acc>CFG.maxGpsAccuracyM)f.push("weak GPS");
