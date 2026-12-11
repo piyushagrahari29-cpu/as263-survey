@@ -13,7 +13,7 @@ window.SURVEY_CONFIG = {
   targets: { KAR: 367, BAZ: 367, NAI: 366 },
 
   // Quality-control thresholds used by the dashboard flags.
-  minInterviewSec: 600,      // shorter interviews are flagged (set after the pilot)
+  minInterviewSec: 300,      // interviews shorter than 5 min are flagged
   maxGpsAccuracyM: 100,      // GPS worse than this is flagged
   minWomenShare: 0.40,       // dashboard warns if women fall below this share
   backcheckShare: 0.10,      // share of completes drawn for back-check calls
