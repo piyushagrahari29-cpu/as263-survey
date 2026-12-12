@@ -202,10 +202,10 @@ async function home(){
   const teamsInDay=[...new Set(dayStops.map(s=>s.team).filter(Boolean))];
   const hasTeams=teamsInDay.length>0;
   if(hasTeams&&myTeam&&myTeam!=="all"&&!teamsInDay.includes(myTeam))myTeam="all";
-  const dayTarget=dayStops.reduce((t,s)=>t+s.n,0),dayDone=dayStops.reduce((t,s)=>t+Math.min(doneAt(s.stop),s.n),0);
+  const dayTarget=dayStops.reduce((t,s)=>t+s.n,0),dayDone=dayStops.reduce((t,s)=>t+doneAt(s.stop),0);
   // one stop card
   const card=(s,no)=>{const d=doneAt(s.stop);return `<div class="stop ${d>=s.n?"done":""}">
-     <div class="hd"><div><span class="no">${no}</span><b>${esc(s.ward)}</b> <span class="small">${esc(s.stop)}</span></div><div class="big">${Math.min(d,s.n)}/${s.n}</div></div>
+     <div class="hd"><div><span class="no">${no}</span><b>${esc(s.ward)}</b> <span class="small">${esc(s.stop)}</span></div><div class="big">${d}/${s.n}</div></div>
      <div class="meta">भाग ${esc(s.booth)} · <b>${esc(s.lm)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.lmQ)}">📍 मतदान केंद्र नक्शा</a>
      <div class="meta">अनुभाग: <b>${esc(s.loc)}</b></div><a class="mp" target="_blank" href="${mapUrl(s.locQ)}">📍 मोहल्ला नक्शा</a>
      <div class="meta">शुरुआती मकान नं.: <b style="font-size:18px;color:var(--ink)">${esc(s.house)}</b></div>
@@ -213,7 +213,7 @@ async function home(){
      <button class="btn" data-stop="${esc(s.stop)}">इस स्टॉप पर इंटरव्यू शुरू करें</button></div>`};
   // render one team's section (header + current-stop note + its stop cards)
   const teamSection=(t)=>{const ts=dayStops.filter(s=>s.team===t),info=TEAMS[t]||{},
-    tgt=ts.reduce((x,s)=>x+s.n,0),dn=ts.reduce((x,s)=>x+Math.min(doneAt(s.stop),s.n),0),
+    tgt=ts.reduce((x,s)=>x+s.n,0),dn=ts.reduce((x,s)=>x+doneAt(s.stop),0),
     open=ts.find(s=>doneAt(s.stop)<s.n);
     return `<div class="teamhd"><b>${esc(info.label||("टीम "+t))}</b>
       <div class="small">${info.members?info.members+" सर्वेयर · ":""}लक्ष्य ${tgt} · पूरे ${dn}${info.base?` · बेस: ${esc(info.base)}`:""}</div>
