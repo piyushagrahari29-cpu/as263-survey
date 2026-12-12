@@ -101,16 +101,16 @@ function buildQuestions(rotate=true){
     note:"खुलकर पूछें। उत्तरदाता स्थिति वाले व्यक्ति का नाम ले तो कोड 0 चुनें, पार्टी नहीं।"});
   const pool=[
     sc("Q12e","Scenario: own-caste candidate",`“अगर आपकी अपनी जाति का कोई उम्मीदवार ${fill("Q12e_party","[पार्टी / निर्दलीय]")} के रूप में इस सीट से चुनाव लड़े, तो आप किसे वोट देंगे?”`,"अपनी जाति का उम्मीदवार"),
-    sc("Q12f","Scenario: Shashank Tripathi independent","“अगर शशांक त्रिपाठी निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","शशांक त्रिपाठी (निर्दलीय)"),
-    sc("Q12g","Scenario: Mayor Ganesh Kesarwani as independent","“अगर प्रयागराज के महापौर गणेश केसरवानी निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","गणेश केसरवानी (निर्दलीय)"),
-    sc("Q12h","Scenario: Vidup Agrahari independent","“अगर विदुप अग्रहरि निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","विदुप अग्रहरि (निर्दलीय)"),
-    sc("Q12i","Scenario: Vidup Agrahari on SP ticket","“अगर विदुप अग्रहरि समाजवादी पार्टी से चुनाव लड़ें, तो आप किसे वोट देंगे?”","विदुप अग्रहरि (सपा)"),
+    {...sc("Q12f","Scenario: Shashank Tripathi independent (only if chosen in Q6)","“अगर शशांक त्रिपाठी निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","शशांक त्रिपाठी (निर्दलीय)"),show:a=>a.Q6==="4"},
+    {...sc("Q12g","Scenario: Ganesh Kesarwani independent (only if chosen in Q6)","“अगर प्रयागराज के महापौर गणेश केसरवानी निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","गणेश केसरवानी (निर्दलीय)"),show:a=>a.Q6==="3"},
+    {...sc("Q12h","Scenario: Vidup Agrahari independent (only if chosen in Q6)","“अगर विदुप अग्रहरि निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","विदुप अग्रहरि (निर्दलीय)"),show:a=>a.Q6==="5"},
+    {...sc("Q12i","Scenario: Vidup Agrahari on SP ticket (only if chosen in Q6)","“अगर विदुप अग्रहरि समाजवादी पार्टी से चुनाव लड़ें, तो आप किसे वोट देंगे?”","विदुप अग्रहरि (सपा)"),show:a=>a.Q6==="5"},
     {...sc("Q12j","Scenario: SP and Congress contest separately","“अगर सपा और कांग्रेस का गठबंधन न हो और दोनों अलग-अलग उम्मीदवार उतारें, तो आप किसे वोट देंगे?”",""),
       options:[P[0],["21","[[cycle]]समाजवादी पार्टी (SP)\nSamajwadi Party · चिह्न: साइकिल / Symbol: Cycle"],["22","[[hand]]भारतीय राष्ट्रीय कांग्रेस (INC)\nIndian National Congress · चिह्न: हाथ / Symbol: Hand"],...P.slice(2)],
       note:"खुलकर पूछें। इस स्थिति में सपा (21) और कांग्रेस (22) अलग-अलग हैं।"},
-    sc("Q12k","Scenario: AIMIM fields a strong Muslim candidate","“अगर एआईएमआईएम से कोई मज़बूत मुस्लिम प्रत्याशी चुनाव लड़े, तो आप किसे वोट देंगे?”","एआईएमआईएम का मज़बूत मुस्लिम प्रत्याशी")
+    {...sc("Q12k","Scenario: AIMIM strong Muslim candidate (only to Muslim respondents)","“अगर एआईएमआईएम से कोई मज़बूत मुस्लिम प्रत्याशी चुनाव लड़े, तो आप किसे वोट देंगे?”","एआईएमआईएम का मज़बूत मुस्लिम प्रत्याशी"),show:a=>["18","19","20","21","22"].includes(a.Q2d)}
   ];
-  const picked=rotate?shuffle(pool).slice(0,4):pool; // 4 of 7, random order (all 7 in the codebook)
+  const picked=pool; // scenarios shown by their own conditions (candidate picked in Q6 / Muslim), no random rotation
 
   const Q=[
     // ---------- क · Eligibility and profile ----------
@@ -187,13 +187,13 @@ function buildQuestions(rotate=true){
       text:`“अब मैं विधायक ${MLA} के काम के कुछ पहलू बताऊँगा/बताऊँगी। हर पहलू के लिए बताइए कि आप कितने संतुष्ट हैं: बहुत संतुष्ट, कुछ हद तक संतुष्ट, कुछ हद तक असंतुष्ट, या बहुत असंतुष्ट?”`,
       note:"क्रम टैबलेट ने बदल दिया है। हर पहलू के बाद पैमाना दोबारा पढ़ें।"},
     // ---------- च · Scenarios ----------
-    {id:"Q12a",label:"Scenario: preferred MLA (Q6) as independent",sec:"च · अगर मुक़ाबला बदले",type:"single",cs:true,show:a=>!!prefName(a),
+    {id:"Q12a",label:"Scenario: preferred MLA (Q6) as independent — only for candidates without their own scenario",sec:"च · अगर मुक़ाबला बदले",type:"single",cs:true,show:a=>!!prefName(a)&&!["1","2","3","4","5"].includes(a.Q6),
       text:"“आपने जिन्हें विधायक के रूप में देखना चाहा था, [Q6 का नाम], अगर उन्हें टिकट न मिले और वे निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”",
       textFn:a=>`“आपने जिन्हें विधायक के रूप में देखना चाहा था, ${prefName(a)}, अगर उन्हें टिकट न मिले और वे निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”`,
       optionsFn:a=>scenOpts(`${prefName(a)} (निर्दलीय)`),options:scenOpts("[Q6 का नाम] (निर्दलीय)"),
       note:"पहले एक बार पढ़ें: “अब मैं कुछ ऐसी स्थितियाँ बताऊँगा/बताऊँगी जो चुनाव से पहले बन सकती हैं। हर स्थिति के बाद बताइए कि आप किसे वोट देंगे।” नाम ज़रूर पढ़ें।"},
-    sc("Q12b","Scenario: Nandi independent, BJP fields another",`“अगर भाजपा किसी और को टिकट दे और वर्तमान विधायक ${MLA} निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”`,`${MLA} (निर्दलीय)`),
-    sc("Q12c","Scenario: Abhilasha Gupta as independent","“अगर अभिलाषा गुप्ता निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","अभिलाषा गुप्ता (निर्दलीय)"),
+    {...sc("Q12b","Scenario: Nandi independent (only if chosen in Q6)",`“अगर भाजपा किसी और को टिकट दे और वर्तमान विधायक ${MLA} निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”`,`${MLA} (निर्दलीय)`),show:a=>a.Q6==="1"},
+    {...sc("Q12c","Scenario: Abhilasha Gupta independent (only if chosen in Q6)","“अगर अभिलाषा गुप्ता निर्दलीय चुनाव लड़ें, तो आप किसे वोट देंगे?”","अभिलाषा गुप्ता (निर्दलीय)"),show:a=>a.Q6==="2"},
     ...picked,
     // ---------- ज · Closing ----------
     {id:"Q15",label:"Consent to re-contact for checking",sec:"ज · समापन",type:"single",options:YN,
