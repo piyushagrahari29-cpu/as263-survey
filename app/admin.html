@@ -295,7 +295,7 @@ function routeTab(){
   let DS=R.filter(s=>s.date===RD);const tgt=DS.reduce((t,s)=>t+s.n,0),dn=DS.reduce((t,s)=>t+Math.min(at(s).length,s.n),0);
   const hasTeams=DS.some(s=>s.team);const TORDER={A:0,B:1,Z2:2};
   if(hasTeams)DS=DS.slice().sort((a,b)=>(TORDER[a.team]-TORDER[b.team])||(key(a.stop)<key(b.stop)?-1:1));
-  const TLAB={A:"Team A — गुरू तेगबहादुर नगर",B:"Team B — करैलाबाग + सदियापुर + शम्स नगर",Z2:"Zone 2 — दरियाबाद + मीरापुर + तुलसीपुर"};
+  const TLAB={A:"Team A — गुरू तेगबहादुर नगर",B:"Team B — करैलाबाग + सदियापुर + शम्स नगर",Z2:"Zone 2 — दरियाबाद + मीरापुर + तुलसीपुर",AL:"Alendra — Karaili/Dariabad/Mirapur",SO:"Sonu — Chowk + Malviya Nagar"};
   const teams=[...new Set(DS.map(s=>s.team).filter(Boolean))];
   const cur=DS.find(s=>at(s).length<s.n);
   const who=s=>{const c={};at(s).forEach(i=>c[i.interviewer_id]=(c[i.interviewer_id]||0)+1);return Object.entries(c).sort().map(([k,v])=>`${esc(k)}: ${v}`).join(" · ")||'<span class="muted">—</span>'};
@@ -308,11 +308,11 @@ function routeTab(){
    ${hasTeams?`<div class="card"><h2>Teams today</h2><div class="scroll"><table><tr><th>Team</th><th>Area</th><th class="n">Target</th><th class="n">Done</th><th>Caste target (area-weighted)</th></tr>
      ${teams.map(t=>{const ts=DS.filter(s=>s.team===t),tg=ts.reduce((x,s)=>x+s.n,0),d=ts.reduce((x,s)=>x+Math.min(at(s).length,s.n),0);
        const cq=(window.TEAM_CASTE&&window.TEAM_CASTE[t])||[];
-       return `<tr><td><b>${t==="Z2"?"Zone 2":"Team "+t}</b></td><td>${esc((TLAB[t]||"").replace(/^[^—]*— /,""))}</td><td class="n">${tg}</td><td class="n"><b>${d}</b></td><td style="font-size:12px">${cq.map(([g,n])=>`${n} ${esc(g)}`).join(" · ")}</td></tr>`}).join("")}</table></div></div>`:""}
+       const TN={Z2:"Zone 2",AL:"Alendra",SO:"Sonu"};return `<tr><td><b>${TN[t]||("Team "+t)}</b></td><td>${esc((TLAB[t]||"").replace(/^[^—]*— /,""))}</td><td class="n">${tg}</td><td class="n"><b>${d}</b></td><td style="font-size:12px">${cq.map(([g,n])=>`${n} ${esc(g)}`).join(" · ")}</td></tr>`}).join("")}</table></div></div>`:""}
    <div class="card"><h2>Team route · ${new Date(RD+"T00:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"})}</h2>
     <p class="muted">All surveyors move together from stop to stop. Interviews by surveyor today: ${Object.entries(byInt).sort().map(([k,v])=>`${esc(k)} ${v}`).join(" · ")||"none yet"}</p>
     <div class="scroll"><table><tr><th>#</th><th>Team</th><th>Stop</th><th>Ward</th><th>Booth</th><th>Polling station</th><th>Locality</th><th>Start house</th><th class="n">Done</th><th>By surveyor</th></tr>
-    ${DS.map((s,k)=>{const x=at(s).length;return `<tr style="${x>=s.n?"background:#f0fdf4":s===cur?"background:#fff7ed":""}"><td>${k+1}</td><td>${s.team?(s.team==="Z2"?"Z2":s.team):""}</td><td>${esc(s.stop)}</td><td>${esc(s.ward)}</td><td>${esc(s.booth)}</td><td>${esc(s.lm)}</td><td>${esc(s.loc)}</td><td>${esc(s.house)}</td><td class="n"><b>${x}</b>/${s.n}</td><td>${who(s)}</td></tr>`}).join("")}</table></div></div>
+    ${DS.map((s,k)=>{const x=at(s).length;return `<tr style="${x>=s.n?"background:#f0fdf4":s===cur?"background:#fff7ed":""}"><td>${k+1}</td><td>${({Z2:"Z2",AL:"AL",SO:"SO"})[s.team]||s.team||""}</td><td>${esc(s.stop)}</td><td>${esc(s.ward)}</td><td>${esc(s.booth)}</td><td>${esc(s.lm)}</td><td>${esc(s.loc)}</td><td>${esc(s.house)}</td><td class="n"><b>${x}</b>/${s.n}</td><td>${who(s)}</td></tr>`}).join("")}</table></div></div>
    <p class="muted">Counts are valid interviews (not rejected) tagged with the stop, by any surveyor. Green = stop complete, orange = current stop.</p>`;
   app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{RD=b.dataset.d;routeTab()});
 }

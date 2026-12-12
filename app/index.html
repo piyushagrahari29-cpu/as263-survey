@@ -220,14 +220,14 @@ async function home(){
       ${open?`<div class="note" style="margin:6px 0">अभी का स्टॉप: <b>${esc(open.ward)} · ${esc(open.stop)}</b> (${doneAt(open.stop)}/${open.n})</div>`:`<div class="note" style="margin:6px 0">इस टीम के सभी स्टॉप पूरे।</div>`}
       ${(window.TEAM_CASTE&&window.TEAM_CASTE[t])?`<details class="rules" style="margin:4px 0"><summary>जाति लक्ष्य (इस टीम के इलाके के अनुसार)</summary>
         <div style="font-size:13px;line-height:1.7">${window.TEAM_CASTE[t].map(([g,n])=>`<span style="display:inline-block;margin:2px 8px 2px 0"><b>${n}</b> ${esc(g)}</span>`).join("")}</div>
-        <div class="small" style="margin-top:4px">यह इलाका ${t==="A"?"करीब 94% मुस्लिम":t==="B"?"करीब 65% मुस्लिम":"मिला-जुला"} है, इसलिए कोटा उसी के अनुसार है।</div></details>`:""}</div>
+        <div class="small" style="margin-top:4px">यह कोटा इस टीम के इलाके की आबादी के अनुसार है। कुल ${window.TEAM_CASTE[t].reduce((a,b)=>a+b[1],0)}।</div></details>`:""}</div>
       ${ts.map((s,i)=>card(s,i+1)).join("")}`};
   const shownTeams=(myTeam&&myTeam!=="all")?[myTeam]:teamsInDay;
   const stopsHtml=hasTeams?shownTeams.map(teamSection).join(""):dayStops.map((s,i)=>card(s,i+1)).join("");
   const firstOpen=dayStops.find(s=>doneAt(s.stop)<s.n);
   const teamBar=hasTeams?`<div class="days" style="margin-top:6px">
      <button data-tm="all" class="${myTeam==="all"||!myTeam?"act":""}">सभी टीम</button>
-     ${teamsInDay.map(t=>`<button data-tm="${t}" class="${myTeam===t?"act":""}">${t==="Z2"?"ज़ोन 2":"टीम "+t}</button>`).join("")}</div>`:"";
+     ${teamsInDay.map(t=>`<button data-tm="${t}" class="${myTeam===t?"act":""}">${(TEAMS[t]&&TEAMS[t].short)||(t==="Z2"?"ज़ोन 2":"टीम "+t)}</button>`).join("")}</div>`:"";
   const route=!mine.length?`<div class="note">कोई रूट तय नहीं है। सुपरवाइज़र से संपर्क करें, या नीचे "स्टॉप के बिना इंटरव्यू" चुनें।</div>`:`
    <h2 style="margin-top:14px">${hasTeams?"आज का प्लान · ज़ोन/टीम":"टीम रूट · सभी सर्वेयर साथ"}</h2>
    <div class="days">${days.map(d=>`<button data-d="${d}" class="${d===routeDay?"act":""}">${fmtDay(d)}${d===today()?" · आज":""}</button>`).join("")}</div>
