@@ -422,7 +422,16 @@ async function mapTab(){
   app.innerHTML=`<div class="filters"><span><span class="dot" style="background:#c2410c"></span>interview</span><span><span class="dot" style="background:#fff;border:2px solid var(--bad)"></span>flagged</span><span class="muted">Each dot is where an interview started. Dots far outside Allahabad South, or far from the मोहल्ला entered, suggest a wrong code or a fake location.</span></div><div class="card" style="padding:6px"><div id="map"></div></div>`;
   try{await loadLeaflet()}catch(e){$("#map").textContent="Map library could not load (no internet?)";return}
   const pts=D.I.filter(i=>i.status==="complete"&&i.gps_lat!=null);
-  const m=L_.map("map");L_.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+  const m=L_.map("map",{maxZoom:20});
+  const street=L_.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:"© OpenStreetMap"});
+  const sat=L_.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,maxNativeZoom:18,attribution:"Imagery © Esri, Maxar, Earthstar Geographics"});
+  const labels=L_.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,maxNativeZoom:18});
+  const roads=L_.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,maxNativeZoom:18});
+  const hybrid=L_.layerGroup([sat,roads,labels]);
+  const base={"Satellite + roads":hybrid,"Satellite":L_.layerGroup([L_.tileLayer(sat._url,sat.options)]),"Street map":street};
+  const saved=localStorage.getItem("mapBase");(base[saved]||hybrid).addTo(m);
+  L_.control.layers(base,null,{collapsed:false,position:"topright"}).addTo(m);
+  m.on("baselayerchange",e=>{try{localStorage.setItem("mapBase",e.name)}catch(_){}});
   const col=k=>getComputedStyle(document.body).getPropertyValue("--"+k)||"#555";
   pts.forEach(i=>L_.circleMarker([i.gps_lat,i.gps_lng],{radius:5,color:i.flags.length?"#b91c1c":"#c2410c",weight:i.flags.length?2:1,fillColor:"#c2410c",fillOpacity:.75})
     .bindPopup(`<b>${esc(i.uid)}</b><br>${esc(i.interviewer_id)} · ${esc(i.locality||"—")}<br>${i.flags.join(", ")}`).addTo(m));
