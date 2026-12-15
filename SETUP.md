@@ -109,7 +109,9 @@ Optional: add polling-station coordinates to `boothLocations` in `config.js`. In
 
 # Zafrabad (AC 371) survey
 
-Second app on the same site, in `app/zafrabad/`. Field link: `<site>/zafrabad/` · Control room: `<site>/zafrabad/admin` (same admin login).
+A separate app in `app/zafrabad/`, deployed as its **own** Cloudflare site: upload the contents of that folder by hand (Workers & Pages → Create → upload assets). Field link: the site address. Control room: the site address + `/admin` (same admin login as AC 263).
+
+> Cloudflare is not connected to this repository; sites are uploaded by hand. On 15 Dec 2026 the live AC 263 app was at v58 while this repository had v49, so do not deploy AC 263 from here without bringing the repository up to date first.
 
 - **Separate data:** tables and functions start with `zaf_` (`supabase/zafrabad_schema.sql`). Nothing is mixed with AC 263. Only the admin list, the private `audio` bucket and the transcriber are shared; Zafrabad recordings are named `ZAF-…`.
 - **Sample:** 600 = 60 booths × 10, drawn by `tools/zafrabad_routes.py` from the 2027 draft roll, proportional to electors within each mandal. Four areas of 15 villages, one per surveyor, 6 field days. Do not redraw after fieldwork starts.
