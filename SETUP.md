@@ -104,3 +104,15 @@ Optional: add polling-station coordinates to `boothLocations` in `config.js`. In
 | odd hour | Started before 7 am or after 9 pm IST |
 | far from booth | More than 1.5 km from the booth entered (needs `boothLocations`) |
 | back-check mismatch | Back-check call didn't confirm the interview |
+
+---
+
+# Zafrabad (AC 371) survey
+
+Second app on the same site, in `app/zafrabad/`. Field link: `<site>/zafrabad/` · Control room: `<site>/zafrabad/admin` (same admin login).
+
+- **Separate data:** tables and functions start with `zaf_` (`supabase/zafrabad_schema.sql`). Nothing is mixed with AC 263. Only the admin list, the private `audio` bucket and the transcriber are shared; Zafrabad recordings are named `ZAF-…`.
+- **Sample:** 600 = 60 booths × 10, drawn by `tools/zafrabad_routes.py` from the 2027 draft roll, proportional to electors within each mandal. Four areas of 15 villages, one per surveyor, 6 field days. Do not redraw after fieldwork starts.
+- **Test login:** IDs starting `TEST` never count in progress or results and are not transcribed.
+- **After any change** in `app/zafrabad/`: raise `VERSION` in `app/zafrabad/sw.js` (ac371-v1 → v2).
+- **Questions:** never re-use or change an answer code once fieldwork starts.
