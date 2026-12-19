@@ -67,13 +67,10 @@ function buildQuestions(rotate=true){
       text:"ਕੀ ਤੁਸੀਂ ਜੰਡਿਆਲਾ (ਰਾਖਵੀਂ) ਵਿਧਾਨ ਸਭਾ ਦੇ ਵੋਟਰ ਹੋ? ਕੀ ਤੁਹਾਡੇ ਕੋਲ ਪੰਜਾਬ ਦਾ ਵੋਟਰ ID ਕਾਰਡ ਹੈ? / क्या आप जंडियाला (आरक्षित) विधानसभा के मतदाता हैं? क्या आपके पास पंजाब का वोटर ID कार्ड है?",note:"ਨਹੀਂ = ਇੰਟਰਵਿਊ ਖ਼ਤਮ। / नहीं = इंटरव्यू ख़त्म।"},
     {id:"Q1b",label:"Votes in this locality / village",sec:"ਯੋਗਤਾ · योग्यता",type:"single",options:YN,
       text:"ਕੀ ਤੁਸੀਂ ਇਸ ਇਲਾਕੇ/ਪਿੰਡ ਵਿੱਚ ਵੋਟ ਪਾਉਂਦੇ ਹੋ ਜਾਂ ਨਹੀਂ? / क्या आप इसी इलाके/गाँव में वोट डालते हैं या नहीं?"},
-    {id:"Q2n",label:"Respondent first name",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"text",noCS:true,text:"ਤੁਹਾਡਾ ਨਾਂ ਕੀ ਹੈ? / आपका नाम क्या है?"},
     {id:"Q2b",label:"Gender",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"single",options:[["M",pe("ਪੁਰਖ","पुरुष","Male")],["F",pe("ਇਸਤਰੀ","महिला","Female")],["O",pe("ਹੋਰ","अन्य","Other")]],
       text:"ਉੱਤਰਦਾਤਾ ਦਾ ਲਿੰਗ ਭਰੋ / उत्तरदाता का लिंग भरें",note:"ਦੇਖ ਕੇ ਭਰੋ। / देखकर भरें।"},
     {id:"Q2c",label:"Age (completed years)",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"number",min:10,max:110,screenOut:v=>+v<18,
       text:"ਤੁਹਾਡੀ ਉਮਰ ਕਿੰਨੀ ਹੈ? / आपकी उम्र कितनी है?",note:"18 ਤੋਂ ਘੱਟ = ਇੰਟਰਵਿਊ ਖ਼ਤਮ। / 18 से कम = इंटरव्यू ख़त्म।"},
-    {id:"Q2m",label:"Mobile number",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"tel",optional:true,text:"ਆਪਣਾ ਮੋਬਾਈਲ ਨੰਬਰ ਦੱਸੋ / अपना मोबाइल नंबर बताइए",
-      note:"ਮਰਜ਼ੀ ਨਾਲ। 10 ਅੰਕ, ਦੁਹਰਾ ਕੇ ਪੱਕਾ ਕਰੋ। ਜਾਂਚ ਲਈ ਕਾਲ ਆ ਸਕਦੀ ਹੈ। / मर्ज़ी से। 10 अंक, दोहराकर पक्का करें। जाँच के लिए कॉल आ सकती है।"},
     {id:"Q3",label:"Religion",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"single",options:RELIGION,text:"ਤੁਸੀਂ ਕਿਸ ਧਰਮ ਦਾ ਪਾਲਣ ਕਰਦੇ ਹੋ? / आप किस धर्म को मानते हैं?"},
     {id:"Q4",label:"Caste category",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"single",optional:true,options:CATEGORY,text:"ਤੁਸੀਂ ਕਿਸ ਜਾਤੀ-ਵਰਗ ਦੇ ਹੋ? / आप किस जाति-वर्ग से हैं?",note:"ਮਰਜ਼ੀ ਨਾਲ — ਨਾ ਦੱਸਣ ਤਾਂ ਖ਼ਾਲੀ ਛੱਡ ਕੇ ਅੱਗੇ। / मर्ज़ी से।"},
     {id:"Q5",label:"Caste / sub-caste",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"select",optional:true,options:CASTE,text:"ਤੁਸੀਂ ਕਿਸ ਜਾਤੀ ਦੇ ਹੋ? / आप किस जाति से हैं?",note:"ਮਰਜ਼ੀ ਨਾਲ। / मर्ज़ी से।"},
@@ -92,7 +89,10 @@ function buildQuestions(rotate=true){
     {id:"Q12",label:"Vote 2024 Lok Sabha",sec:"ਵੋਟ · वोट",type:"single",options:V24,text:"2024 ਵਿੱਚ ਤੁਸੀਂ ਕਿਸ ਪ੍ਰਤਿਆਸ਼ੀ ਨੂੰ ਵੋਟ ਦਿੱਤੀ ਸੀ? / 2024 में आपने किस उम्मीदवार को वोट दिया था?"},
     {id:"Q13",label:"Knows MLA Harbhajan Singh E.T.O.",sec:"ਵਿਧਾਇਕ · विधायक",type:"single",options:YN,text:"ਕੀ ਤੁਸੀਂ ਆਪਣੇ ਵਰਤਮਾਨ ਵਿਧਾਇਕ ਹਰਭਜਨ ਸਿੰਘ ਈ.ਟੀ.ਓ. ਨੂੰ ਜਾਣਦੇ ਹੋ? / क्या आप अपने मौजूदा विधायक हरभजन सिंह ई.टी.ओ. को जानते हैं?"},
     {id:"Q14",label:"Image of current MLA",sec:"ਵਿਧਾਇਕ · विधायक",type:"single",options:IMAGE,text:"ਤੁਹਾਡੇ ਵਰਤਮਾਨ ਵਿਧਾਇਕ ਹਰਭਜਨ ਸਿੰਘ ਈ.ਟੀ.ਓ. ਦੀ ਛਵੀ ਕਿਵੇਂ ਹੈ? / आपके मौजूदा विधायक हरभजन सिंह ई.टी.ओ. की छवि कैसी है?"},
-    {id:"Q15",label:"Satisfaction with MLA's availability",sec:"ਵਿਧਾਇਕ · विधायक",type:"single",options:IMAGE,text:"ਤੁਸੀਂ ਆਪਣੇ ਵਿਧਾਇਕ ਦੀ ਉਪਲਬਧਤਾ ਤੋਂ ਕਿੰਨੇ ਸੰਤੁਸ਼ਟ ਹੋ? / आप अपने विधायक की उपलब्धता से कितने संतुष्ट हैं?"}
+    {id:"Q15",label:"Satisfaction with MLA's availability",sec:"ਵਿਧਾਇਕ · विधायक",type:"single",options:IMAGE,text:"ਤੁਸੀਂ ਆਪਣੇ ਵਿਧਾਇਕ ਦੀ ਉਪਲਬਧਤਾ ਤੋਂ ਕਿੰਨੇ ਸੰਤੁਸ਼ਟ ਹੋ? / आप अपने विधायक की उपलब्धता से कितने संतुष्ट हैं?"},
+    {id:"Q2n",label:"Respondent first name",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"text",noCS:true,text:"ਤੁਹਾਡਾ ਨਾਂ ਕੀ ਹੈ? / आपका नाम क्या है?"},
+    {id:"Q2m",label:"Mobile number",sec:"ਜਾਣਕਾਰੀ · जानकारी",type:"tel",optional:true,text:"ਆਪਣਾ ਮੋਬਾਈਲ ਨੰਬਰ ਦੱਸੋ / अपना मोबाइल नंबर बताइए",
+      note:"ਮਰਜ਼ੀ ਨਾਲ। 10 ਅੰਕ, ਦੁਹਰਾ ਕੇ ਪੱਕਾ ਕਰੋ। ਜਾਂਚ ਲਈ ਕਾਲ ਆ ਸਕਦੀ ਹੈ। / मर्ज़ी से। 10 अंक, दोहराकर पक्का करें। जाँच के लिए कॉल आ सकती है।"}
   ];
   return {Q,order:{Q9:mla.map(x=>x[0]),Q11:v22.map(x=>x[0])}};
 }
