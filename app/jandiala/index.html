@@ -163,9 +163,9 @@ function setPill(id,html,cls){const e=document.getElementById(id);e.innerHTML=ht
 /* ---------- Home ---------- */
 const $=s=>document.querySelector(s),app=$("#app");
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-// Option label → HTML: [[icon]] becomes the symbol drawing, a second line is shown smaller (English).
+// Option label → HTML: [[icon]] becomes the symbol drawing, a second line is shown smaller (Hindi; the English line is kept for the control room only).
 function lbl(l){const t=String(l),icons=[...t.matchAll(/\[\[(\w+)\]\]/g)].map(m=>`<img class="sym" src="sym/${m[1]}.svg" alt="">`).join("");
-  const [h,...rest]=t.replace(/\[\[\w+\]\]/g,"").split("\n");return icons+`<span class="lbl">${esc(h)}${rest.length?`<span class="en">${esc(rest.join(" "))}</span>`:""}</span>`}
+  const [h,...rest]=t.replace(/\[\[\w+\]\]/g,"").split("\n");return icons+`<span class="lbl">${esc(h)}${rest.length?`<span class="en">${esc((rest.length>1?rest.slice(0,-1):rest).join(" "))}</span>`:""}</span>`}
 const today=()=>new Date().toLocaleDateString("en-CA");
 let cur=null;
 // ---- Route plan (routes.js): 3,300 interviews over 8 days. Each surveyor number (1-15) has its own stops every day ----
@@ -263,7 +263,7 @@ const isExcl=(q,k)=>QN.CS.some(c=>c[0]===k)||(q.exclusive||[]).includes(k);
 function extraHTML(q,list,sel){
   const chosen=Array.isArray(sel)?sel:(sel?[sel]:[]);let h="";
   list.forEach(([k,l,e])=>{if(!e||!chosen.includes(k))return;
-    if(e==="text")h+=`<input class="xtra" data-x="${q.id}_t${k}" placeholder="${esc(QN.short(l))}: ਲਿਖੋ / write" value="${esc(cur.ans[q.id+"_t"+k])}">`;
+    if(e==="text")h+=`<input class="xtra" data-x="${q.id}_t${k}" placeholder="${esc(QN.short(l))}: ਲਿਖੋ / लिखें" value="${esc(cur.ans[q.id+"_t"+k])}">`;
     if(e==="party")h+=`<select class="xtra" data-x="${q.id}_party"><option value="">— पार्टी चुनें —</option>${QN.P_PICK.map(([pk,pl])=>`<option value="${pk}" ${cur.ans[q.id+"_party"]===pk?"selected":""}>${esc(QN.short(pl))}</option>`).join("")}</select>`+(cur.ans[q.id+"_party"]&&cur.ans[q.id+"_party"]===QN.P_OTHER?`<input class="xtra" data-x="${q.id}_party_t" placeholder="पार्टी का नाम लिखें" value="${esc(cur.ans[q.id+"_party_t"])}">`:"");
   });return h}
 function render(){
@@ -278,7 +278,7 @@ function render(){
     else body+=optHTML(q.id,list,a[q.id],q.type==="multi")+extraHTML(q,list,a[q.id]);
     if(q.prompt)body+=`<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="prm" style="width:auto" ${a[q.id+"_prompted"]==="1"?"checked":""}> विकल्प पढ़कर सुझाया गया (prompted)</label>`;
   }
-  else if(q.type==="select")body=`<select id="sel"><option value="">— ਚੁਣੋ / Choose —</option>${list.map(([k,l])=>`<option value="${k}" ${a[q.id]===k?"selected":""}>${esc(QN.plain(l))}</option>`).join("")}</select>`+extraHTML(q,list,a[q.id]);
+  else if(q.type==="select")body=`<select id="sel"><option value="">— ਚੁਣੋ / चुनें —</option>${list.map(([k,l])=>`<option value="${k}" ${a[q.id]===k?"selected":""}>${esc(QN.plain(l))}</option>`).join("")}</select>`+extraHTML(q,list,a[q.id]);
   else if(q.type==="text")body=`<input id="txt" value="${esc(a[q.id])}">`+(q.noCS||!QN.ALLOW_CS?"":optHTML(q.id,QN.CS,a[q.id+"_cs"],false));
   else if(q.type==="tel")body=`<input id="txt" type="tel" inputmode="numeric" maxlength="10" value="${esc(a[q.id])}">`;
   else if(q.type==="number")body=`<input id="txt" type="number" inputmode="numeric" value="${esc(a[q.id])}">`;
@@ -332,7 +332,7 @@ function validate(q){const a=cur.ans,v=a[q.id];
   const list=QN.fullOptions(q,a),chosen=Array.isArray(v)?v:[v];
   if(a[q.id+"_secret"]==="1")return true; // secret ballot: no follow-up name, the interviewer must not see the choice
   for(const [k,l,e] of list){if(!chosen.includes(k))continue;
-    if(e==="text"&&!a[q.id+"_t"+k])return `“${QN.short(l)}”: ਲਿਖੋ / write the answer`;
+    if(e==="text"&&!a[q.id+"_t"+k])return `“${QN.short(l)}”: ਲਿਖੋ / जवाब लिखें`;
     if(e==="party"){if(!a[q.id+"_party"])return "पार्टी चुनें";if(a[q.id+"_party"]===QN.P_OTHER&&!a[q.id+"_party_t"])return "पार्टी का नाम लिखें"}}
   return true}
 function next(q){
