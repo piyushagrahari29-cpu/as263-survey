@@ -1,0 +1,168 @@
+﻿Day,Surveyor,Order,Stop,Region,Area,Panchayat group,Booths,Interviews,Male,Female,Area target
+1,J01,1,D1-S01-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J02,1,D1-S02-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J03,1,D1-S03-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J04,1,D1-S04-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J05,1,D1-S05-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J06,1,D1-S06-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J07,1,D1-S07-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J08,1,D1-S08-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,30,15,15,246
+1,J09,1,D1-S09-1,Jandiala,Jandiala Guru,Jandiala Guru Town,175–199,6,3,3,246
+1,J09,2,D1-S09-2,Jandiala,Janian,Janian + Jhangi Sahib,200–201,22,11,11,22
+2,J01,1,D2-S01-1,Jandiala,Nangal Guru,Nangal Guru,202–203,18,9,9,18
+2,J01,2,D2-S01-2,Jandiala,Nawan Pind,Nawan Pind,7–9,12,6,6,32
+2,J02,1,D2-S02-1,Jandiala,Nawan Pind,Nawan Pind,7–9,20,10,10,32
+2,J02,2,D2-S02-2,Jandiala,Bandala,Baba Jass Havalian + Bundala + Hundal Haar + Joga Singh Wala + Nand Wala Nawan Pind + Navi Abadi + Pati Gopi Ki + Patti Masor Ki + Sukhewala + Gunuwal Havalian,206–215,10,5,5,100
+2,J03,1,D2-S03-1,Jandiala,Bandala,Baba Jass Havalian + Bundala + Hundal Haar + Joga Singh Wala + Nand Wala Nawan Pind + Navi Abadi + Pati Gopi Ki + Patti Masor Ki + Sukhewala + Gunuwal Havalian,206–215,30,15,15,100
+2,J04,1,D2-S04-1,Jandiala,Bandala,Baba Jass Havalian + Bundala + Hundal Haar + Joga Singh Wala + Nand Wala Nawan Pind + Navi Abadi + Pati Gopi Ki + Patti Masor Ki + Sukhewala + Gunuwal Havalian,206–215,30,15,15,100
+2,J05,1,D2-S05-1,Jandiala,Bandala,Baba Jass Havalian + Bundala + Hundal Haar + Joga Singh Wala + Nand Wala Nawan Pind + Navi Abadi + Pati Gopi Ki + Patti Masor Ki + Sukhewala + Gunuwal Havalian,206–215,30,15,15,100
+2,J06,1,D2-S06-1,Jandiala,Safipur,Shafipur,216,12,6,6,12
+2,J06,2,D2-S06-2,Jandiala,Dharad,Dharar,172–174,18,9,9,32
+2,J07,1,D2-S07-1,Jandiala,Dharad,Dharar,172–174,14,7,7,32
+2,J07,2,D2-S07-2,Jandiala,Taragarh,Tara Garh,169–171,16,8,8,22
+2,J08,1,D2-S08-1,Jandiala,Taragarh,Tara Garh,169–171,6,3,3,22
+2,J08,2,D2-S08-2,Jandiala,Gunowal,Gunnowal,167–168,14,7,7,14
+2,J08,3,D2-S08-3,Jandiala,Gahri,Gehri + Dhirekot,132–137,10,5,5,72
+2,J09,1,D2-S09-1,Jandiala,Gahri,Gehri + Dhirekot,132–137,30,15,15,72
+2,J10,1,D2-S10-1,Jandiala,Gahri,Gehri + Dhirekot,132–137,32,16,16,72
+2,J11,1,D2-S11-1,Jandiala,Rasulpur Kalan,Daduana + Rasulpur Kalan,12–14,30,15,15,38
+2,J12,1,D2-S12-1,Jandiala,Rasulpur Kalan,Daduana + Rasulpur Kalan,12–14,8,4,4,38
+2,J12,2,D2-S12-2,Jandiala,Mallian,Malian,117–119,22,11,11,36
+2,J13,1,D2-S13-1,Jandiala,Mallian,Malian,117–119,14,7,7,36
+2,J13,2,D2-S13-2,Jandiala,Bhangwan,Bhagwan + Bhagwansar,130–131,16,8,8,22
+2,J14,1,D2-S14-1,Jandiala,Bhangwan,Bhagwan + Bhagwansar,130–131,6,3,3,22
+2,J14,2,D2-S14-2,Jandiala,Balia Manjhpur,Balia Manjpur,120–121,20,10,10,20
+2,J15,1,D2-S15-1,Jandiala,Chohan,Chohan,114–115,18,9,9,18
+2,J15,2,D2-S15-2,Jandiala,Khela,Khela Kalan,116,10,5,5,10
+3,J01,1,D3-S01-1,Jandiala,Devidaspura,Devidaspura,165–166,26,13,13,26
+3,J02,1,D3-S02-1,Jandiala,Mehrbanpura,Mehrabanpura,163–164,14,7,7,14
+3,J02,2,D3-S02-2,Jandiala,Nawan Kot,Nawankot,162,10,5,5,10
+3,J03,1,D3-S03-1,Jandiala,Thathian,Thathian,204–205,14,7,7,14
+3,J03,2,D3-S03-2,Jandiala,Nijjarpura,Nijar Pura,161,10,5,5,10
+3,J04,1,D3-S04-1,Jandiala,Vadali Dogran,Rakh Manawala + Vadali Dogran,160,14,7,7,14
+3,J04,2,D3-S04-2,Jandiala,Rakh Devidaspura,Rakh Devidas Pura,159,12,6,6,12
+3,J05,1,D3-S05-1,Jandiala,Nizampura,Nizampura,5–6,28,14,14,28
+3,J06,1,D3-S06-1,Jandiala,Cheena,Chinna Patti,4,10,5,5,10
+3,J06,2,D3-S06-2,Jandiala,Talwandi Dogran,Surjan Singh Wala + Talwandi Dogran,157–158,18,9,9,18
+3,J07,1,D3-S07-1,Jandiala,Khankot,Khankot,153–155,30,15,15,30
+3,J08,1,D3-S08-1,Jandiala,Miuka,Mahoka,156,12,6,6,12
+3,J08,2,D3-S08-2,Jandiala,Kila Jivan Singh,Qila Jiwan Singh,151–152,20,10,10,20
+3,J09,1,D3-S09-1,Jandiala,Chhapa Ram Singh,Chapa Ram Singh + Lalka Nagar,149–150,22,11,11,22
+3,J09,2,D3-S09-2,Jandiala,Jand,Jand,144,12,6,6,12
+3,J10,1,D3-S10-1,Jandiala,Nangal Diyal Singh,Nangal Dial Singh,143,10,5,5,10
+3,J10,2,D3-S10-2,Jandiala,Vadala Johal,Vadala Johal,139–141,20,10,10,36
+3,J11,1,D3-S11-1,Jandiala,Vadala Johal,Vadala Johal,139–141,16,8,8,36
+3,J11,2,D3-S11-2,Jandiala,Malakpur,Malakpur,142,10,5,5,10
+3,J12,1,D3-S12-1,Jandiala,Khalehra,Bamma + Khalaira,138,12,6,6,12
+3,J12,2,D3-S12-2,Jandiala,Fatehpur Rajputan,Fatehpur Rajputan + Fatehpur Rajputta Khurd + Najowali + Tirathpura,145–148,18,9,9,36
+3,J13,1,D3-S13-1,Jandiala,Fatehpur Rajputan,Fatehpur Rajputan + Fatehpur Rajputta Khurd + Najowali + Tirathpura,145–148,18,9,9,36
+3,J13,2,D3-S13-2,Jandiala,Makhan Windi,Makhanwindi,1–3,12,6,6,30
+3,J14,1,D3-S14-1,Jandiala,Makhan Windi,Makhanwindi,1–3,18,9,9,30
+3,J14,2,D3-S14-2,Tarsikka,Raipur Kalan,Raipur Kalan,10–11,12,6,6,30
+3,J15,1,D3-S15-1,Tarsikka,Raipur Kalan,Raipur Kalan,10–11,18,9,9,30
+3,J15,2,D3-S15-2,Tarsikka,Mahinian Brahmana,Mahnian Brahmana,16,14,7,7,14
+4,J01,1,D4-S01-1,Tarsikka,Gill,Gill,15,12,6,6,12
+4,J01,2,D4-S01-2,Tarsikka,Miran Chak,Miran Chak,17,10,5,5,10
+4,J01,3,D4-S01-3,Tarsikka,Gadli,Gadli,128–129,8,4,4,36
+4,J02,1,D4-S02-1,Tarsikka,Gadli,Gadli,128–129,28,14,14,36
+4,J03,1,D4-S03-1,Tarsikka,Rana Kala,Rana Kala,127,26,13,13,26
+4,J04,1,D4-S04-1,Tarsikka,Jabbowal,Jabbowal,124–126,30,15,15,72
+4,J05,1,D4-S05-1,Tarsikka,Jabbowal,Jabbowal,124–126,30,15,15,72
+4,J06,1,D4-S06-1,Tarsikka,Jabbowal,Jabbowal,124–126,12,6,6,72
+4,J06,2,D4-S06-2,Tarsikka,Kotla Bathungarh,Kotla Bathuangarh,123,18,9,9,28
+4,J07,1,D4-S07-1,Tarsikka,Kotla Bathungarh,Kotla Bathuangarh,123,10,5,5,28
+4,J07,2,D4-S07-2,Tarsikka,Narainagar,Naraingarh,122,14,7,7,14
+4,J08,1,D4-S08-1,Tarsikka,Tangra,Adda Tangra + Tangra,111–113,30,15,15,62
+4,J09,1,D4-S09-1,Tarsikka,Tangra,Adda Tangra + Tangra,111–113,32,16,16,62
+4,J10,1,D4-S10-1,Tarsikka,Muchhal,Muchhal,107–110,30,15,15,82
+4,J11,1,D4-S11-1,Tarsikka,Muchhal,Muchhal,107–110,30,15,15,82
+4,J12,1,D4-S12-1,Tarsikka,Muchhal,Muchhal,107–110,22,11,11,82
+4,J12,2,D4-S12-2,Tarsikka,Sarja,Sarja,105,8,4,4,22
+4,J13,1,D4-S13-1,Tarsikka,Sarja,Sarja,105,14,7,7,22
+4,J13,2,D4-S13-2,Tarsikka,Raipur Khurd,Raipur Khurd,106,12,6,6,12
+4,J14,1,D4-S14-1,Tarsikka,Ramana Chak,Rumana Chak,103–104,30,15,15,38
+4,J15,1,D4-S15-1,Tarsikka,Ramana Chak,Rumana Chak,103–104,8,4,4,38
+4,J15,2,D4-S15-2,Tarsikka,Tarsikka,Kartar Singh Nagar + Tarsikka,37–42,22,11,11,128
+5,J01,1,D5-S01-1,Tarsikka,Tarsikka,Kartar Singh Nagar + Tarsikka,37–42,30,15,15,128
+5,J02,1,D5-S02-1,Tarsikka,Tarsikka,Kartar Singh Nagar + Tarsikka,37–42,30,15,15,128
+5,J03,1,D5-S03-1,Tarsikka,Tarsikka,Kartar Singh Nagar + Tarsikka,37–42,30,15,15,128
+5,J04,1,D5-S04-1,Tarsikka,Tarsikka,Kartar Singh Nagar + Tarsikka,37–42,16,8,8,128
+5,J04,2,D5-S04-2,Tarsikka,Dashmesh Nagar (Lola),Lola Deshmesh Nagar,26–28,14,7,7,72
+5,J05,1,D5-S05-1,Tarsikka,Dashmesh Nagar (Lola),Lola Deshmesh Nagar,26–28,30,15,15,72
+5,J06,1,D5-S06-1,Tarsikka,Dashmesh Nagar (Lola),Lola Deshmesh Nagar,26–28,28,14,14,72
+5,J07,1,D5-S07-1,Tarsikka,Dehri Wala,Dehriwal,43–45,30,15,15,68
+5,J08,1,D5-S08-1,Tarsikka,Dehri Wala,Dehriwal,43–45,30,15,15,68
+5,J09,1,D5-S09-1,Tarsikka,Dehri Wala,Dehriwal,43–45,8,4,4,68
+5,J09,2,D5-S09-2,Tarsikka,Akalgarh Dhappian,Akalgarh Dhapaian,18–20,22,11,11,58
+5,J10,1,D5-S10-1,Tarsikka,Akalgarh Dhappian,Akalgarh Dhapaian,18–20,30,15,15,58
+5,J11,1,D5-S11-1,Tarsikka,Akalgarh Dhappian,Akalgarh Dhapaian,18–20,6,3,3,58
+5,J11,2,D5-S11-2,Tarsikka,Saido Lehal,Saido Lehal,24–25,24,12,12,46
+5,J12,1,D5-S12-1,Tarsikka,Saido Lehal,Saido Lehal,24–25,22,11,11,46
+5,J12,2,D5-S12-2,Tarsikka,Jodha Nagri,Charan Singh Wala + Jodha Nagari,35–36,8,4,4,38
+5,J13,1,D5-S13-1,Tarsikka,Jodha Nagri,Charan Singh Wala + Jodha Nagari,35–36,30,15,15,38
+5,J14,1,D5-S14-1,Tarsikka,Saidpur,Saidpur,48–49,30,15,15,38
+5,J15,1,D5-S15-1,Tarsikka,Saidpur,Saidpur,48–49,8,4,4,38
+5,J15,2,D5-S15-2,Tarsikka,Bhattike,Bhattike,46–47,22,11,11,36
+6,J01,1,D6-S01-1,Tarsikka,Bhattike,Bhattike,46–47,14,7,7,36
+6,J01,2,D6-S01-2,Tarsikka,Kot Khaira,Kot Khera,29–30,16,8,8,34
+6,J02,1,D6-S02-1,Tarsikka,Kot Khaira,Kot Khera,29–30,18,9,9,34
+6,J02,2,D6-S02-2,Tarsikka,Malowal,Malowal,31–32,12,6,6,30
+6,J03,1,D6-S03-1,Tarsikka,Malowal,Malowal,31–32,18,9,9,30
+6,J03,2,D6-S03-2,Tarsikka,Kohala,Kohala,22–23,12,6,6,28
+6,J04,1,D6-S04-1,Tarsikka,Kohala,Kohala,22–23,16,8,8,28
+6,J04,2,D6-S04-2,Tarsikka,Talwandi,Shahpur Khurd + Talwandi Mashumula,33,18,9,9,18
+6,J05,1,D6-S05-1,Tarsikka,Rasulpur Khurd,Rasulpur Khurd + Sangrawan,34,16,8,8,16
+6,J05,2,D6-S05-2,Tarsikka,Kot Hiyat,Kot Hayat,101,12,6,6,12
+6,J06,1,D6-S06-1,Tarsikka,Beriyan Wala,Berianwala,102,10,5,5,10
+6,J06,2,D6-S06-2,Tarsikka,Jivan Pandher,Jiwan Pandher,21,10,5,5,10
+6,J06,3,D6-S06-3,Mehta,Udo Nangal,Udho Nangal,56–57,10,5,5,52
+6,J07,1,D6-S07-1,Mehta,Udo Nangal,Udho Nangal,56–57,30,15,15,52
+6,J08,1,D6-S08-1,Mehta,Udo Nangal,Udho Nangal,56–57,12,6,6,52
+6,J08,2,D6-S08-2,Mehta,Jalal,Jallal,51–52,18,9,9,46
+6,J09,1,D6-S09-1,Mehta,Jalal,Jallal,51–52,28,14,14,46
+6,J10,1,D6-S10-1,Mehta,Ghuhatwind Hinduan,Ghohatwind Hinduan + Kuhatwind Musalmana,54–55,30,15,15,38
+6,J11,1,D6-S11-1,Mehta,Ghuhatwind Hinduan,Ghohatwind Hinduan + Kuhatwind Musalmana,54–55,8,4,4,38
+6,J11,2,D6-S11-2,Mehta,Dharam Chak,Dharmu Chak,50,26,13,13,26
+6,J12,1,D6-S12-1,Mehta,Usma,Usman,53,22,11,11,22
+6,J12,2,D6-S12-2,Mehta,Suro Padda,Suropadda,58,8,4,4,18
+6,J13,1,D6-S13-1,Mehta,Suro Padda,Suropadda,58,10,5,5,18
+6,J13,2,D6-S13-2,Mehta,Khabbe Rajputan,Khabe Rajputtan,65–67,20,10,10,66
+6,J14,1,D6-S14-1,Mehta,Khabbe Rajputan,Khabe Rajputtan,65–67,30,15,15,66
+6,J15,1,D6-S15-1,Mehta,Khabbe Rajputan,Khabe Rajputtan,65–67,16,8,8,66
+6,J15,2,D6-S15-2,Mehta,Saidoke,Saidoke,63–64,14,7,7,36
+7,J01,1,D7-S01-1,Mehta,Saidoke,Saidoke,63–64,22,11,11,36
+7,J01,2,D7-S01-2,Mehta,Chuhang,Chung,61–62,8,4,4,32
+7,J02,1,D7-S02-1,Mehta,Chuhang,Chung,61–62,24,12,12,32
+7,J03,1,D7-S03-1,Mehta,Udo Nangal Khurd,Udo Nangal Khurd,59,26,13,13,26
+7,J04,1,D7-S04-1,Mehta,Dabursi,Daburji,60,10,5,5,10
+7,J04,2,D7-S04-2,Mehta,Mehta Chowk,Chowk Mehta,73–76,20,10,10,90
+7,J05,1,D7-S05-1,Mehta,Mehta Chowk,Chowk Mehta,73–76,30,15,15,90
+7,J06,1,D7-S06-1,Mehta,Mehta Chowk,Chowk Mehta,73–76,30,15,15,90
+7,J07,1,D7-S07-1,Mehta,Mehta Chowk,Chowk Mehta,73–76,10,5,5,90
+7,J07,2,D7-S07-2,Mehta,Mehta,Mehta + Sant Gurbachan Singh Nagar,68–72,20,10,10,118
+7,J08,1,D7-S08-1,Mehta,Mehta,Mehta + Sant Gurbachan Singh Nagar,68–72,30,15,15,118
+7,J09,1,D7-S09-1,Mehta,Mehta,Mehta + Sant Gurbachan Singh Nagar,68–72,30,15,15,118
+7,J10,1,D7-S10-1,Mehta,Mehta,Mehta + Sant Gurbachan Singh Nagar,68–72,30,15,15,118
+7,J11,1,D7-S11-1,Mehta,Mehta,Mehta + Sant Gurbachan Singh Nagar,68–72,8,4,4,118
+7,J11,2,D7-S11-2,Mehta,Butar Kalan,Butter Sivia,80–83,22,11,11,94
+7,J12,1,D7-S12-1,Mehta,Butar Kalan,Butter Sivia,80–83,30,15,15,94
+7,J13,1,D7-S13-1,Mehta,Butar Kalan,Butter Sivia,80–83,30,15,15,94
+7,J14,1,D7-S14-1,Mehta,Butar Kalan,Butter Sivia,80–83,12,6,6,94
+7,J14,2,D7-S14-2,Mehta,Nangli,Lakha Singh Wala + Nangli + Nangli Khurd + New Nangali,78–79,18,9,9,54
+7,J15,1,D7-S15-1,Mehta,Nangli,Lakha Singh Wala + Nangli + Nangli Khurd + New Nangali,78–79,30,15,15,54
+8,J01,1,D8-S01-1,Mehta,Nangli,Lakha Singh Wala + Nangli + Nangli Khurd + New Nangali,78–79,6,3,3,54
+8,J01,2,D8-S01-2,Mehta,Butar Khurd,Butter Khurd,84–85,28,14,14,28
+8,J02,1,D8-S02-1,Mehta,Malak Nangal,Malak Nangal,77,24,12,12,24
+8,J03,1,D8-S03-1,Mehta,Dhardio,Dhar Deo + Dhar Deo Sardaran + Shaheed Malkit Singh Nagar Dhardeo,90–94,30,15,15,126
+8,J04,1,D8-S04-1,Mehta,Dhardio,Dhar Deo + Dhar Deo Sardaran + Shaheed Malkit Singh Nagar Dhardeo,90–94,30,15,15,126
+8,J05,1,D8-S05-1,Mehta,Dhardio,Dhar Deo + Dhar Deo Sardaran + Shaheed Malkit Singh Nagar Dhardeo,90–94,30,15,15,126
+8,J06,1,D8-S06-1,Mehta,Dhardio,Dhar Deo + Dhar Deo Sardaran + Shaheed Malkit Singh Nagar Dhardeo,90–94,30,15,15,126
+8,J07,1,D8-S07-1,Mehta,Dhardio,Dhar Deo + Dhar Deo Sardaran + Shaheed Malkit Singh Nagar Dhardeo,90–94,6,3,3,126
+8,J07,2,D8-S07-2,Mehta,Mahisampur Kalan,Mehsampur Kalan,99–100,24,12,12,46
+8,J08,1,D8-S08-1,Mehta,Mahisampur Kalan,Mehsampur Kalan,99–100,22,11,11,46
+8,J08,2,D8-S08-2,Mehta,Mahisampur Khurd,Mehsampur Khurd,97–98,8,4,4,38
+8,J09,1,D8-S09-1,Mehta,Mahisampur Khurd,Mehsampur Khurd,97–98,30,15,15,38
+8,J10,1,D8-S10-1,Mehta,Rajdhan,Rajdhan,95–96,34,17,17,34
+8,J11,1,D8-S11-1,Mehta,Palla,Pallah,89,24,12,12,24
+8,J12,1,D8-S12-1,Mehta,Gaggarbhana,Gagar Bhana,86–88,30,15,15,52
+8,J13,1,D8-S13-1,Mehta,Gaggarbhana,Gagar Bhana,86–88,22,11,11,52
