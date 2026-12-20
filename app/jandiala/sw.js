@@ -1,5 +1,5 @@
 // Keeps the Jandiala app working with no internet. Bump VERSION whenever any file in this folder changes.
-const VERSION = "jnd14-v4";
+const VERSION = "jnd14-v5";
 const FILES = ["./", "config.js", "questionnaire.js", "routes.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const fill = () => caches.open(VERSION).then(c => c.addAll(FILES));
 self.addEventListener("install", e => { e.waitUntil(fill()); self.skipWaiting(); });

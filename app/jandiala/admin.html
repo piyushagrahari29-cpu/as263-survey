@@ -66,7 +66,7 @@ button.b.alt{background:#e7e5dd;color:var(--ink)}button.b.ok{background:var(--ok
 <script src="routes.js"></script>
 <script>
 const CFG=window.SURVEY_CONFIG,QN=window.QUESTIONNAIRE,L=window.LISTS;
-const ROUTES=window.ROUTES,AREAS=window.AREAS,STOP=Object.fromEntries(ROUTES.map(x=>[x.stop,x])),AREA_OF=Object.fromEntries(AREAS.map(a=>[a.area,a]));
+const ROUTES=window.ROUTES,PLAN=window.PLAN||[],AREAS=window.AREAS,STOP=Object.fromEntries([...ROUTES,...PLAN].map(x=>[x.stop,x])),AREA_OF=Object.fromEntries(AREAS.map(a=>[a.area,a]));
 const REGION=i=>AREA_OF[i.locality]?.region||STOP[i.stop]?.region||"—";
 const VPOINT=Object.fromEntries(ROUTES.filter(x=>x.llok).map(x=>[x.area,x.ll])); // villages with a checked map point
 L.localities=AREAS.map(a=>a.area);
@@ -249,19 +249,20 @@ function quotaTab(){
 /* ---------------- Route plan (routes.js) ---------------- */
 let RD=null;
 function routeTab(){
-  const V=D.I.filter(i=>i.valid),at=x=>V.filter(i=>i.stop===x.stop),g=(l,f)=>l.reduce((t,x)=>t+f(x),0);
-  const days=[...new Set(ROUTES.map(x=>x.d))];const td=istDate(new Date());
-  if(RD==null){const open=ROUTES.find(x=>at(x).length<x.n);RD=open?open.d:1}
-  const who=w=>D.T.filter(t=>+t.area===w&&!/^TEST/.test(t.id)).map(t=>t.id+" "+t.name).join(", ");
-  const off=V.filter(i=>!i.stop).length,DR=ROUTES.filter(x=>x.d===RD);
-  app.innerHTML=`<div class="kpis">${days.map(d=>{const l=ROUTES.filter(x=>x.d===d);return `<div class="kpi"><b>${g(l,x=>Math.min(at(x).length,x.n))}/${g(l,x=>x.n)}</b><span>Day ${d} · ${new Set(l.map(x=>x.w)).size} surveyors · ${new Set(l.map(x=>x.area)).size} villages</span></div>`}).join("")}
+  // Area-wise plan: an area-day counts its own stop id plus the old surveyor-wise stop ids of the same day and area.
+  const V=D.I.filter(i=>i.valid),at=x=>{const ids=[x.stop,...(x.olds||[])];return V.filter(i=>ids.includes(i.stop))},g=(l,f)=>l.reduce((t,x)=>t+f(x),0);
+  const days=[...new Set(PLAN.map(x=>x.d))];
+  if(RD==null){const open=PLAN.find(x=>at(x).length<x.n);RD=open?open.d:1}
+  const strong=b=>b[1]==="Safe"||b[1]==="Favourable";
+  const off=V.filter(i=>!i.stop).length,DR=PLAN.filter(x=>x.d===RD);
+  app.innerHTML=`<div class="kpis">${days.map(d=>{const l=PLAN.filter(x=>x.d===d);return `<div class="kpi"><b>${g(l,x=>Math.min(at(x).length,x.n))}/${g(l,x=>x.n)}</b><span>Day ${d} · ${l.length} areas · ${g(l,x=>x.bl.length)} booths</span></div>`}).join("")}
     <div class="kpi ${off?"warn":""}"><b>${off}</b><span>valid interviews not linked to a stop</span></div></div>
    <div class="filters">${days.map(d=>`<button class="b ${d===RD?"":"alt"}" data-d="${d}">Day ${d}</button>`).join("")}<button class="b alt" id="rcsv">Download route plan (CSV)</button></div>
-   <div class="card"><h2>Day ${RD}: ${g(DR,x=>x.n)} interviews</h2><div class="scroll" style="max-height:none"><table><tr><th>Surveyor</th><th>Who</th><th>#</th><th>Region</th><th>Village / area</th><th>Booths</th><th class="n">Done</th><th class="n">Women</th><th>By</th></tr>
-   ${DR.map(x=>{const l=at(x),f=l.filter(i=>i.gender==="F").length;return `<tr style="${l.length>=x.n?"background:#f0fdf4":""}"><td><b>J${String(x.w).padStart(2,"0")}</b></td><td>${esc(who(x.w)||"—")}</td><td>${x.o}</td><td>${esc(x.region)}</td><td>${esc(x.area)}${x.pa?` <span class="muted">${esc(x.pa)}</span>`:""}</td><td>${esc(x.booths)}</td><td class="n"><b>${l.length}</b>/${x.n}</td><td class="n">${f}/${x.f}</td><td>${Object.entries(count(l,i=>i.interviewer_id)).map(([k,v])=>`${esc(k)}: ${v}`).join(" · ")||'<span class="muted">—</span>'}</td></tr>`}).join("")}</table></div></div>
-   <p class="muted">Order: Jandiala Guru town on day 1 (9 surveyors), then the rest of the Jandiala region, then Tarsikka, then Mehta, with 15 surveyors from day 2 at about 30 interviews each. Villages are ordered by a shortest-path tour over map points; where OpenStreetMap had no point, the position was estimated from neighbouring booths, so swap stops if the field team knows a better order. Surveyor number = the "Route no." of each ID in the Team tab.</p>`;
+   <div class="card"><h2>Day ${RD}: ${g(DR,x=>x.n)} interviews in ${DR.length} areas</h2><div class="scroll" style="max-height:none"><table><tr><th>#</th><th>Region</th><th>Village / area</th><th>Booths (interviews)</th><th>Congress-strong booths</th><th class="n">Done</th><th class="n">Women</th><th>By</th></tr>
+   ${DR.map(x=>{const l=at(x),f=l.filter(i=>i.gender==="F").length,st=x.bl.filter(strong);return `<tr style="${l.length>=x.n?"background:#f0fdf4":""}"><td>${x.o}</td><td>${esc(x.region)}</td><td>${esc(x.area)}${x.pa?` <span class="muted">${esc(x.pa)}</span>`:""}</td><td>${x.bl.map(b=>`${strong(b)?"<b>":""}${b[0]}${strong(b)?" ★</b>":""} (${b[2]})`).join(", ")}</td><td>${st.length?st.map(b=>b[0]).join(", ")+` · ${x.sn}`:'<span class="muted">—</span>'}</td><td class="n"><b>${l.length}</b>/${x.n}</td><td class="n">${f}/${x.f}</td><td>${Object.entries(count(l,i=>i.interviewer_id)).map(([k,v])=>`${esc(k)}: ${v}`).join(" · ")||'<span class="muted">—</span>'}</td></tr>`}).join("")}</table></div></div>
+   <p class="muted">Each area target is for the whole team. ★ = booth graded Safe or Favourable for INC in the booth vote-share sheet; these booths get double the interviews of other booths in the same area and should be covered first. Area totals are unchanged.</p>`;
   app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{RD=+b.dataset.d;routeTab()});
-  $("#rcsv").onclick=()=>{const rows=[["Day","Surveyor","Order","Region","Area","Panchayat group","Booths","Interviews","Women","Men","Done"],...ROUTES.map(x=>[x.d,"J"+String(x.w).padStart(2,"0"),x.o,x.region,x.area,x.group,x.booths,x.n,x.f,x.m,at(x).length])];
+  $("#rcsv").onclick=()=>{const rows=[["Day","Order","Region","Area","Panchayat group","Booths","Booth plan (booth:grade:interviews)","Interviews","Women","Men","Congress-strong interviews","Done"],...PLAN.map(x=>[x.d,x.o,x.region,x.area,x.group,x.booths,x.bl.map(b=>b.join(":")).join("; "),x.n,x.f,x.m,x.sn,at(x).length])];
     const u=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n")],{type:"text/csv"}));
     const l=document.createElement("a");l.href=u;l.download="jandiala_route_plan.csv";l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 }

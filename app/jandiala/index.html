@@ -53,6 +53,10 @@ a.link{color:var(--acc);font-size:14px}
 .stop .big{font-size:22px;font-weight:700}
 .stop a.mp{display:inline-block;font-size:14px;color:#1d4ed8;margin:2px 10px 2px 0}
 .stop .btn{padding:11px;font-size:16px;margin-top:8px}
+.stop .meta.inc{color:#14532d;background:#ecfdf3;border-radius:6px;padding:4px 6px}
+.bchs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.bch{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fafafa;color:#333}
+.bch.inc{background:#dcfce7;border-color:#86efac;color:#14532d;font-weight:700}
 .days{display:flex;gap:6px;overflow-x:auto;margin:6px 0}
 .days button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:14px}
 .days button.act{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -168,7 +172,7 @@ function lbl(l){const t=String(l),icons=[...t.matchAll(/\[\[(\w+)\]\]/g)].map(m=
   const [h,...rest]=t.replace(/\[\[\w+\]\]/g,"").split("\n");return icons+`<span class="lbl">${esc(h)}${rest.length?`<span class="en">${esc((rest.length>1?rest.slice(0,-1):rest).join(" "))}</span>`:""}</span>`}
 const today=()=>new Date().toLocaleDateString("en-CA");
 let cur=null;
-// ---- Route plan (routes.js): 3,300 interviews over 8 days. Each surveyor number (1-15) has its own stops every day ----
+// ---- Route plan (routes.js): 3,300 interviews over 8 days, area-wise (window.PLAN) ----
 const ROUTES=window.ROUTES||[];
 // Counts per stop from the server; kept on the phone for offline use.
 let PROG={};try{PROG=JSON.parse(localStorage.getItem("jnd_prog")||"{}")}catch(e){}
@@ -180,27 +184,30 @@ async function loadProg(){
 const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 let zone=null,dayView=null,lastStop=null,homeSeq=0;
 const pendingOf=R=>R.filter(r=>!r.synced||(r.audioPath&&!r.audioUploaded)).length;
-const SURVEYORS=[...new Set(ROUTES.map(x=>x.w))].sort((a,b)=>a-b);
+// Area-wise plan (window.PLAN): each day lists the villages/areas with their total sample and booths.
+// The whole team shares the area target; the supervisor splits streets/booths on the spot.
+const PLAN=window.PLAN||[];
+const GLBL={Safe:"ਕਾਂਗਰਸ ਮਜ਼ਬੂਤ",Favourable:"ਕਾਂਗਰਸ ਮਜ਼ਬੂਤ"};
 async function home(){
   cur=null;const seq=++homeSeq;
   const R=(await all("records")).filter(r=>r.interviewer===me.id);
   if(seq!==homeSeq||cur||!me)return;
   const T=R.filter(r=>new Date(r.start).toLocaleDateString("en-CA")===today()),pend=pendingOf(R);
-  const own=parseInt(String(me.area||"").replace(/\D/g,""))||0;if(!zone)zone=own||1;
-  // server count and this phone's count: show the higher one, the server can be a little behind
-  const cnt=id=>{const m=R.filter(r=>r.status==="complete"&&r.answers?.Q2a_stop===id),f=m.filter(r=>r.answers.Q2b==="F").length,sv=PROG.c?.[id]||[0,0];
-    return sv[0]>=m.length?{n:sv[0],f:sv[1]}:{n:m.length,f}};
-  const mine=ROUTES.filter(x=>x.w===zone),open=mine.find(x=>cnt(x.stop).n<x.n),days=[...new Set(mine.map(x=>x.d))];
-  if(!dayView)dayView=open?open.d:days[days.length-1];
-  const DS=mine.filter(x=>x.d===dayView),sum=(l,f)=>l.reduce((t,x)=>t+f(x),0);
-  // who else works in the same village that day (so the team can split the village by street)
-  const mates=x=>ROUTES.filter(y=>y.d===x.d&&y.area===x.area&&y.w!==x.w).map(y=>"J"+String(y.w).padStart(2,"0"));
-  const card=x=>{const c=cnt(x.stop),done=c.n>=x.n,mt=mates(x);return `<div class="stop ${done?"done":""}">
+  // team count for an area-day: server counts of its stop id plus the old surveyor-wise stop ids of the same day and area
+  const cnt=x=>{const ids=[x.stop,...(x.olds||[])];let n=0,f=0;ids.forEach(id=>{const s=PROG.c?.[id];if(s){n+=s[0];f+=s[1]}});
+    const m=R.filter(r=>r.status==="complete"&&ids.includes(r.answers?.Q2a_stop)&&!r.synced);n+=m.length;f+=m.filter(r=>r.answers.Q2b==="F").length;return {n,f}};
+  const days=[...new Set(PLAN.map(x=>x.d))],sum=(l,f)=>l.reduce((t,x)=>t+f(x),0);
+  if(!dayView){const open=PLAN.find(x=>cnt(x).n<x.n);dayView=open?open.d:days[days.length-1]}
+  const DS=PLAN.filter(x=>x.d===dayView);
+  const chip=([b,g,n])=>`<span class="bch ${GLBL[g]?"inc":""}">${b}${GLBL[g]?" ★":""} · ${n}</span>`;
+  const card=x=>{const c=cnt(x),done=c.n>=x.n,st=x.bl.filter(b=>GLBL[b[1]]);return `<div class="stop ${done?"done":""}">
     <div class="hd"><div><span class="no">${x.o}</span><b>${esc(x.area)}</b> ${x.pa?`<span class="small">${esc(x.pa.split(" + ")[0])}</span>`:""}</div><div class="big">${c.n}/${x.n}</div></div>
-    <div class="meta">ਇਸਤਰੀ / Women: <b>${c.f}/${x.f}</b> · ਪੁਰਖ / Men: <b>${c.n-c.f}/${x.m}</b></div>
-    <div class="meta">${esc(x.region)} · ਬੂਥ / Booths <b>${esc(x.booths)}</b> · ${esc(x.group)}</div>
+    <div class="meta">ਇਸਤਰੀ / Women: <b>${c.f}/${x.f}</b> · ਪੁਰਖ / Men: <b>${c.n-c.f}/${x.m}</b> <span class="small">(ਪੂਰੀ ਟੀਮ / whole team)</span></div>
+    <div class="meta">${esc(x.region)} · ਬੂਥ / Booths <b>${esc(x.booths)}</b> (${x.bl.length}) · ${esc(x.group)}</div>
+    ${st.length?`<div class="meta inc">★ ਕਾਂਗਰਸ ਮਜ਼ਬੂਤ ਬੂਥ ਪਹਿਲਾਂ ਕਰੋ / Congress-strong booths first: <b>${st.map(b=>b[0]).join(", ")}</b> — ${x.sn} ਇੰਟਰਵਿਊ / interviews</div>`:""}
+    <div class="meta">ਬੂਥ ਅਨੁਸਾਰ ਇੰਟਰਵਿਊ / Interviews per booth:<div class="bchs">${x.bl.map(chip).join("")}</div></div>
+    ${x.note?`<div class="meta">${x.note.k==="finish"?"ਇਸ ਬੂਥ ਦੇ ਬਾਕੀ ਇੰਟਰਵਿਊ ਪੂਰੇ ਕਰੋ। / Finish the remaining interviews of this booth. ":""}ਬਾਕੀ ਦਿਨ ${x.note.days.join(", ")} ਨੂੰ / Rest on day ${x.note.days.join(", ")} (ਕੁੱਲ / area total ${x.note.tot})</div>`:""}
     <div class="meta">ਉਮਰ: 18–29, 30–44, 45–59, 60+ ਸਭ ਵਿੱਚੋਂ ਲਓ / Spread across all age groups</div>
-    ${mt.length?`<div class="meta">ਇਸ ਪਿੰਡ ਵਿੱਚ ਅੱਜ ਨਾਲ / Also here today: <b>${mt.join(", ")}</b> — ਗਲੀਆਂ ਵੰਡ ਲਓ / split the streets</div>`:""}
     <a class="mp" target="_blank" rel="noopener" href="${mapUrl(x.area.replace(/ \(.*/,"")+", Amritsar, Punjab")}">📍 ਨਕਸ਼ਾ / Map</a>${x.llok?`<a class="mp" target="_blank" rel="noopener" href="${mapUrl(x.ll.join(","))}">📍 ਪਿੰਡ ਦਾ ਪੁਆਇੰਟ</a>`:""}
     <button class="btn" data-stop="${esc(x.stop)}">${done?"ਪੂਰਾ — ਫਿਰ ਵੀ ਸ਼ੁਰੂ ਕਰੋ / Done, start anyway":"ਇੱਥੇ ਇੰਟਰਵਿਊ ਸ਼ੁਰੂ ਕਰੋ / Start interview here"}</button></div>`};
   app.innerHTML=`<div class="card"><div class="sec">Logged in · ${esc(me.id)}</div><h2>ਸਤ ਸ੍ਰੀ ਅਕਾਲ ${esc(me.name)}</h2>
@@ -208,18 +215,15 @@ async function home(){
    <div class="kpi"><b>${T.filter(r=>r.status==="screenout").length}</b><span>screened out</span></div>
    <div class="kpi"><b>${pend}</b><span>waiting to upload</span></div></div>
    <div class="note">ਹਰ ਇੰਟਰਵਿਊ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੀ ਜਾਣ-ਪਛਾਣ ਕਰਾਓ ਅਤੇ ਦੱਸੋ ਕਿ ਜਾਂਚ ਲਈ ਗੱਲਬਾਤ ਰਿਕਾਰਡ ਹੋਵੇਗੀ। ਸਕਰੀਨ ਬੰਦ ਨਾ ਹੋਣ ਦਿਓ। / Introduce yourself and say the talk is recorded for checking. Keep the screen on.</div>
-   <h2 style="margin-top:14px">${zone===own?"ਮੇਰਾ ਰੂਟ / My route":"ਰੂਟ / Route"} · J${String(zone).padStart(2,"0")}</h2>
-   <select id="zsel" style="max-width:260px">${SURVEYORS.map(z=>`<option value="${z}" ${z===zone?"selected":""}>Surveyor J${String(z).padStart(2,"0")}${z===own?" (ਮੇਰਾ / mine)":""}</option>`).join("")}</select>
-   ${own&&zone!==own?`<div class="note err">ਇਹ ਤੁਹਾਡਾ ਰੂਟ ਨਹੀਂ। ਸੁਪਰਵਾਈਜ਼ਰ ਦੇ ਕਹਿਣ ਤੇ ਹੀ ਇੱਥੇ ਕੰਮ ਕਰੋ। / Not your route: only on the supervisor's say-so.</div>`:""}
-   ${!own?`<div class="note err">ਤੁਹਾਡਾ ਸਰਵੇਅਰ ਨੰਬਰ ਸੈੱਟ ਨਹੀਂ। ਸੁਪਰਵਾਈਜ਼ਰ ਨੂੰ ਦੱਸੋ। / No surveyor number set for your ID: ask the supervisor.</div>`:""}
-   <div class="small">ਕੁੱਲ / Total: <b>${sum(mine,x=>Math.min(cnt(x.stop).n,x.n))}/${sum(mine,x=>x.n)}</b> interviews · ${mine.filter(x=>cnt(x.stop).n>=x.n).length}/${mine.length} stops done
+   <h2 style="margin-top:14px">ਰੂਟ ਪਲਾਨ / Route plan</h2>
+   <div class="small">ਹਰ ਪਿੰਡ ਦਾ ਟੀਚਾ ਪੂਰੀ ਟੀਮ ਦਾ ਹੈ। ਸੁਪਰਵਾਈਜ਼ਰ ਦੱਸੇਗਾ ਕਿ ਤੁਸੀਂ ਕਿਹੜੇ ਪਿੰਡ/ਬੂਥ ਵਿੱਚ ਜਾਣਾ ਹੈ। / Each area target is for the whole team; the supervisor tells you which area and booths to cover.
      <br>${PROG.at?`Counts updated ${new Date(PROG.at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}`:"Counts update when online"} · <a href="#" id="rf">Refresh</a></div>
-   <div class="days">${days.map(d=>{const l=mine.filter(x=>x.d===d);return `<button data-d="${d}" class="${d===dayView?"act":""}">ਦਿਨ ${d}${l.every(x=>cnt(x.stop).n>=x.n)?" ✓":""}</button>`}).join("")}</div>
-   <div class="small">ਦਿਨ / Day ${dayView}: <b>${DS.length} stop${DS.length===1?"":"s"} · ${sum(DS,x=>x.n)} interviews</b></div>
-   ${open?`<div class="note">ਅਗਲਾ / Next: <b>${esc(open.area)}</b> (ਦਿਨ ${open.d})</div>`:`<div class="note">ਸਾਰੇ ਸਟਾਪ ਪੂਰੇ / All stops done.</div>`}
+   <div class="days">${days.map(d=>{const l=PLAN.filter(x=>x.d===d);return `<button data-d="${d}" class="${d===dayView?"act":""}">ਦਿਨ ${d}${l.every(x=>cnt(x).n>=x.n)?" ✓":""}</button>`}).join("")}</div>
+   <div class="small">ਦਿਨ / Day ${dayView}: <b>${DS.length} ਪਿੰਡ / areas · ${sum(DS,x=>x.bl.length)} ਬੂਥ / booths · ${sum(DS,x=>Math.min(cnt(x).n,x.n))}/${sum(DS,x=>x.n)} interviews</b></div>
    <details class="rules"><summary>ਹਰ ਪਿੰਡ ਵਿੱਚ ਨਿਯਮ / Rules at every stop</summary><ol>
     <li>ਦਿੱਤੇ ਇਸਤਰੀ/ਪੁਰਖ ਟੀਚੇ ਪੂਰੇ ਕਰੋ (ਅੱਧੇ-ਅੱਧੇ)। / Meet the women/men targets (half each).</li>
-    <li>ਪਿੰਡ ਦੇ ਵਿਚਕਾਰੋਂ ਸ਼ੁਰੂ ਕਰੋ, ਫਿਰ ਹਰ ਤੀਜਾ ਘਰ। ਸਾਰੇ ਇੰਟਰਵਿਊ ਇੱਕ ਗਲੀ ਵਿੱਚ ਨਹੀਂ: ਘੱਟੋ-ਘੱਟ 3 ਮੁਹੱਲਿਆਂ/ਪੱਤੀਆਂ ਵਿੱਚ ਵੰਡੋ। / Start at the centre, then every third house; spread over at least 3 pattis/streets.</li>
+    <li>★ ਵਾਲੇ (ਕਾਂਗਰਸ ਮਜ਼ਬੂਤ) ਬੂਥ ਪਹਿਲਾਂ ਕਰੋ ਅਤੇ ਹਰ ਬੂਥ ਦੇ ਦਿੱਤੇ ਇੰਟਰਵਿਊ ਪੂਰੇ ਕਰੋ। / Cover ★ (Congress-strong) booths first and meet each booth's count.</li>
+    <li>ਬੂਥ ਦੇ ਇਲਾਕੇ ਦੇ ਵਿਚਕਾਰੋਂ ਸ਼ੁਰੂ ਕਰੋ, ਫਿਰ ਹਰ ਤੀਜਾ ਘਰ। ਸਾਰੇ ਇੰਟਰਵਿਊ ਇੱਕ ਗਲੀ ਵਿੱਚ ਨਹੀਂ। / Start at the centre of the booth area, then every third house; don't do all in one street.</li>
     <li>ਇੱਕ ਘਰ ਤੋਂ ਇੱਕ ਹੀ ਇੰਟਰਵਿਊ। ਇਸਤਰੀ-ਪੁਰਖ ਵਾਰੀ-ਵਾਰੀ। / One interview per house; alternate women and men.</li>
     <li>ਜਾਤ ਜਾਂ ਪਾਰਟੀ ਦੇਖ ਕੇ ਘਰ ਨਾ ਚੁਣੋ। / Never pick houses by caste or party.</li>
     <li>ਸਰਪੰਚ, ਨੇਤਾ ਜਾਂ ਪਾਰਟੀ ਵਰਕਰ ਨਾਲ ਘੁੰਮ ਕੇ ਇੰਟਰਵਿਊ ਨਾ ਕਰੋ। ਜਵਾਬ ਇਕੱਲੇ ਵਿੱਚ ਲਓ। / No sarpanch or party worker alongside; interview in private.</li>
@@ -230,8 +234,7 @@ async function home(){
    <p class="small" id="syncMsg"></p></div>`;
   const refresh=()=>loadProg().then(ok=>{if(ok&&!cur&&$("#go"))home()});
   $("#go").onclick=()=>startInterview(null);
-  app.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>startInterview(ROUTES.find(x=>x.stop===b.dataset.stop)));
-  $("#zsel").onchange=e=>{zone=+e.target.value;dayView=null;home()};
+  app.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>startInterview(PLAN.find(x=>x.stop===b.dataset.stop)));
   app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{dayView=+b.dataset.d;home()});
   $("#rf").onclick=e=>{e.preventDefault();refresh()};
   if(!PROG.at||Date.now()-PROG.at>120000)refresh();

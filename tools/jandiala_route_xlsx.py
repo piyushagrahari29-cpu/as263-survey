@@ -113,3 +113,22 @@ for area,xs in byarea.items():
     assert len({b for x in xs for b in x['bs']})==len(blist(AREA[area]['booths'])),area
     assert sum(x['n'] for x in xs)==AREA[area]['n'],area
     if len(xs)>1: print(area,[(x['d'],fmt(x['bs']),x['n']) for x in xs])
+# ---- window.PLAN for the app: one row per day x area ----
+plan=[]
+for dd in range(1,9):
+    xs=sorted([x for x in days.values() if x['d']==dd],key=lambda x:x['first'])
+    for i,x in enumerate(xs,1):
+        a=AREA[x['area']]
+        olds=sorted({r['stop'] for r in R if r['d']==dd and r['area']==x['area']})
+        note=''
+        if x['shared']:
+            other=[y['d'] for y in byarea[x['area']] if y['d']!=dd]
+            note=('finish',other,sum(y['n'] for y in byarea[x['area']])) if x.get('finish') else ('rest',other,sum(y['n'] for y in byarea[x['area']]))
+        plan.append(dict(stop=f"D{dd}-A{i:02d}",d=dd,o=i,area=x['area'],region=x['region'],group=x['group'],pa=a.get('pa',''),
+          booths=fmt(x['bs']),bl=[[b,g,n] for b,g,n in zip(x['bs'],x['gr'],x['bn'])],n=x['n'],f=x['f'],m=x['m'],
+          sn=x['strong_n'],olds=olds,note=note and {'k':note[0],'days':note[1],'tot':note[2]},ll=x.get('ll'),llok=bool(x.get('llok'))))
+import re as _re
+p='/home/user/as263-survey/app/jandiala/routes.js';js=open(p).read()
+js=_re.sub(r'\n?// PLAN-START.*?// PLAN-END\n?','\n',js,flags=_re.S).rstrip()+'\n'
+js+='// PLAN-START: area-wise plan (day x area, booths, Congress-strong booths weighted 2x). Built by tools/jandiala_route_xlsx.py\nwindow.PLAN='+json.dumps(plan,ensure_ascii=False,separators=(',',':'))+';\n// PLAN-END\n'
+open(p,'w').write(js);print('plan rows',len(plan),sum(x['n'] for x in plan))
