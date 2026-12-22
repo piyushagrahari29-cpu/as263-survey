@@ -1,5 +1,5 @@
 // Keeps the Zafrabad app working with no internet. Bump VERSION whenever any file in this folder changes.
-const VERSION = "ac371-v3";
+const VERSION = "ac371-v4";
 const FILES = ["./", "config.js", "questionnaire.js", "routes.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   ...["lotus","cycle","hand","elephant","kettle","kite","nota","person","stick"].map(n => `sym/${n}.svg`)];
 const fill = () => caches.open(VERSION).then(c => c.addAll(FILES));
