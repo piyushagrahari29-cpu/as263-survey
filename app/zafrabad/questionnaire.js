@@ -56,8 +56,12 @@ const CAND=[
   ["28","राहुल त्रिपाठी (सपा · नेता)",,"2"],
   ["29","रजनीश मिश्रा (सपा · ज़िलाध्यक्ष)",,"2"],
   ["30","मदन गौतम (आसपा · विधानसभा अध्यक्ष)",,"4"]];
+// "Anyone from <party>" answers (no name asked). Codes 61–68; 6 is retired.
+const ANYP=[["61","भाजपा से कोई भी"],["62","लोजपा (रा) से कोई भी"],["63","सुभासपा से कोई भी"],["64","सपा से कोई भी"],
+            ["65","बसपा से कोई भी"],["66","कांग्रेस से कोई भी"],["67","आसपा से कोई भी"],["68","एआईएमआईएम से कोई भी"]];
+const ANYP_K=ANYP.map(x=>x[0]);
 const C=[...CAND.map(([k,l,e])=>e?[k,l,e]:[k,l]),
-         ["6","[पार्टी] का कोई भी (Anyone from a party) — पार्टी चुनें","party"],["7","अन्य (Other) — नाम लिखें","text"],["8","कोई नहीं (None)"]];
+         ...ANYP,["7","अन्य (Other) — नाम लिखें","text"],["8","कोई नहीं (None)"]];
 const ISSUES=[["1","महंगाई (Price rise)"],["2","बेरोज़गारी (Unemployment)"],["3","सड़क/खड़ंजा/गलियाँ (Roads)"],["4","पीने का पानी (Drinking water)"],["5","नाली/जलभराव (Drainage)"],["6","सफ़ाई/कूड़ा (Sanitation)"],["7","बिजली (Electricity)"],
          ["18","सिंचाई/नहर/नलकूप (Irrigation)"],["19","छुट्टा पशु (Stray cattle)"],["20","खाद-बीज/फ़सल का दाम (Fertiliser, crop prices)"],
          ["9","कानून-व्यवस्था/सुरक्षा (Law and order)"],["10","स्वास्थ्य सेवाएँ (Health)"],["11","शिक्षा/स्कूल (Education)"],["12","भ्रष्टाचार (Corruption)"],["13","आवास/शौचालय योजना (Housing scheme)"],
@@ -82,7 +86,7 @@ const short=l=>String(l).replace(ICON,"").split("\n")[0].split(" — ")[0].split
 const plain=l=>String(l).replace(ICON,"").replace(/\n/g," · ");
 // Name of the respondent's preferred MLA at Q6. Null (party only, other with no name, none) = skip Q12a.
 function prefName(a){
-  const pick=(id,v)=>{if(!v||["6","8","98","99"].includes(v))return null;if(v==="7")return a[id+"_t7"]||null;const o=C.find(x=>x[0]===v);return o?short(o[1]).replace(/ \(.*$/,""):null};
+  const pick=(id,v)=>{if(!v||["6","8","98","99",...ANYP_K].includes(v))return null;if(v==="7")return a[id+"_t7"]||null;const o=C.find(x=>x[0]===v);return o?short(o[1]).replace(/ \(.*$/,""):null};
   return pick("Q6",a.Q6);
 }
 function buildQuestions(rotate=true){
@@ -132,9 +136,9 @@ function buildQuestions(rotate=true){
     {id:"Q5",label:"Party vote if election today",sec:"ग · वोट का इरादा",type:"single",cs:true,secret:true,options:P,text:"“अगर आज विधानसभा चुनाव हों, तो आप किस पार्टी को वोट देंगे?”",
       note:"खुलकर पूछें। उत्तरदाता झिझके या आसपास लोग हों तो कहें: “आप चाहें तो खुद टैबलेट पर चुन सकते हैं, मैं नहीं देखूँगा/देखूँगी।” फिर “गुप्त मतपत्र” बटन दबाकर टैबलेट उन्हें दें।"},
     {id:"Q6",label:"Preferred MLA for this seat",sec:"ग · वोट का इरादा",type:"single",cs:true,options:C,text:"“आप इस सीट से किसे विधायक के रूप में देखना चाहते हैं?”",
-      note:"खुलकर पूछें, सूची के नाम पढ़कर न सुनाएँ। पहले वर्तमान विधायक, फिर पार्टी के क्रम में: भाजपा, लोजपा (रा), सुभासपा, सपा, आसपा। सूची में न मिले तो नाम लिखें। “पार्टी का कोई भी” हो तो कोड 6 और पार्टी चुनें; नाम नहीं पूछना है।"},
+      note:"खुलकर पूछें, सूची के नाम पढ़कर न सुनाएँ। पहले वर्तमान विधायक, फिर पार्टी के क्रम में: भाजपा, लोजपा (रा), सुभासपा, सपा, आसपा। सूची में न मिले तो नाम लिखें। कोई सिर्फ़ पार्टी बताए (जैसे “भाजपा से कोई भी”) तो उसी पार्टी का “से कोई भी” विकल्प चुनें; नाम नहीं पूछना है।"},
     {id:"Q7",label:"Who will win this seat (expectation)",sec:"ग · वोट का इरादा",type:"single",cs:true,
-      options:[...P.filter(x=>!["7","8"].includes(x[0])).map(([k,l,e])=>["P"+k,"पार्टी: "+l,e]),...C.filter(x=>!["6","8"].includes(x[0])).map(([k,l,e])=>["C"+k,"उम्मीदवार: "+l,e])],
+      options:[...P.filter(x=>!["7","8"].includes(x[0])).map(([k,l,e])=>["P"+k,"पार्टी: "+l,e]),...C.filter(x=>!["6","8",...ANYP_K].includes(x[0])).map(([k,l,e])=>["C"+k,"उम्मीदवार: "+l,e])],
       text:"“आपके हिसाब से इस बार जफराबाद सीट से कौन जीतेगा?”",note:"यहाँ उनकी पसंद नहीं, उनका अनुमान पूछा जा रहा है। पार्टी या उम्मीदवार, जो भी बताएँ।"},
     {id:"Q8",label:"Who will form UP government in 2027",sec:"ग · वोट का इरादा",type:"single",cs:true,options:P.filter(x=>["1","2","3","4","9"].includes(x[0])),
       text:"“आपके हिसाब से 2027 में उत्तर प्रदेश में किसकी सरकार बनेगी?”",note:"खुलकर पूछें। नेता का नाम आए (जैसे योगी, अखिलेश) तो उसकी पार्टी में कोड करें।"},
