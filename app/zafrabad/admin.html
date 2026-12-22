@@ -51,6 +51,7 @@ button.b.alt{background:#e7e5dd;color:var(--ink)}button.b.ok{background:var(--ok
 .login{max-width:360px;margin:80px auto}
 .login input{width:100%;margin:6px 0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.okc{color:#15803d;font-weight:600}.badc{color:#b91c1c;font-weight:600}table.rt td{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -66,7 +67,9 @@ button.b.alt{background:#e7e5dd;color:var(--ink)}button.b.ok{background:var(--ok
 <script src="routes.js"></script>
 <script>
 const CFG=window.SURVEY_CONFIG,QN=window.QUESTIONNAIRE,L=window.LISTS;
-const ROUTES=window.ROUTES,STOP=Object.fromEntries(ROUTES.map(x=>[x.stop,x])),MANDAL=i=>STOP[i.stop]?.mandal||"—";
+const ROUTES=window.ROUTES,TSUM=k=>ROUTES.reduce((t,x)=>x[k]?t.map((v,j)=>v+x[k][j]):t,k==="age"?[0,0,0]:[0,0,0,0]),
+  TGT={f:ROUTES.reduce((t,x)=>t+x.f,0),age:TSUM("age"),v22:TSUM("v22"),v24:TSUM("v24")},
+  ROWS=l=>MIX.tally(l.map(i=>MIX.row(i.uid,{...(i.answers||{}),Q2b:i.gender,Q2c:i.age}))),STOP=Object.fromEntries(ROUTES.map(x=>[x.stop,x])),MANDAL=i=>STOP[i.stop]?.mandal||"—";
 L.localities=[...ROUTES.map(x=>x.ward)].sort(); // the 60 sampled villages; others appear when an interview is done there
 const CB=QN.buildQuestions(false).Q; // codebook
 const AREA=Object.fromEntries(L.areas.map(([k,l])=>[k,QN.short(l)]));
@@ -142,22 +145,22 @@ function computeFlags(){
 }
 
 /* ---------------- Layout ---------------- */
-const TABS=[["progress","Progress"],["caste","Caste mix"],["route","Route plan"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"]];
+const TABS=[["progress","Progress"],["caste","Caste"],["route","Route plan"],["quality","Quality review"],["map","Map"],["backchecks","Back-checks"],["analysis","Results"],["team","Team"]];
 function renderNav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?"act":""}">${l}</button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderNav();show(tab)})}
 function show(t){({progress,caste:casteTab,route:routeTab,quality,map:mapTab,backchecks,analysis,team})[t]()}
 const count=(arr,f)=>arr.reduce((m,x)=>{const k=f(x)??"—";m[k]=(m[k]||0)+1;return m},{});
 
-/* ---------------- Caste mix: compared with two estimates, never used as a quota ---------------- */
+/* ---------------- Caste against targets (shares in zaf_config, key caste_reference) ---------------- */
 function casteTab(){
-  const V=D.I.filter(i=>i.valid),n=V.length,C=D.CASTE,used=new Set(C.flatMap(r=>r.codes));
-  const rest=V.filter(i=>!used.has(i.answers?.Q2d)).length;
-  const se=p=>n?1.96*Math.sqrt(p*(100-p)/n):0;
-  app.innerHTML=`<div class="warnbox"><b>For comparison only, not a quota.</b> The two estimates of this seat's caste mix disagree (for example Thakur). Surveyors take houses in order and never pick by caste, so this sample is itself a check on both. If a group looks far off, check where interviews were done before weighting.</div>
-   ${C.length?`<div class="card"><h2>Caste mix of ${n} valid interviews</h2><div class="scroll" style="max-height:none"><table><tr><th>Caste / community</th><th class="n">Interviews</th><th class="n">Survey %</th><th class="n">± (95%)</th><th class="n">Round 1 dossier %</th><th class="n">Field sheet %</th></tr>
-    ${C.map(r=>{const g=V.filter(i=>r.codes.includes(i.answers?.Q2d)).length,p=n?100*g/n:0;return `<tr><td>${esc(r.g)}</td><td class="n">${g}</td><td class="n"><b>${p.toFixed(1)}</b></td><td class="n">${n?se(p).toFixed(1):"—"}</td><td class="n">${r.dossier??"—"}</td><td class="n">${r.field??"—"}</td></tr>`}).join("")}
-    <tr><td class="muted">Written under "Other" / not coded</td><td class="n">${rest}</td><td class="n">${n?(100*rest/n).toFixed(1):"0.0"}</td><td></td><td></td><td></td></tr></table></div>
-    <p class="muted">± is for a simple random sample. This survey takes 10 interviews per village, so the real margin is wider.</p></div>`:`<div class="card">Reference figures could not be loaded.</div>`}`;
+  const V=D.I.filter(i=>i.valid),n=V.length,C=CASTE(V),used=new Set(C.flatMap(r=>r.codes)),rest=V.filter(i=>!used.has(i.answers?.Q2d)).length;
+  const A=[1,2,3,4].map(z=>V.filter(i=>STOP[i.stop]?.w===z));
+  app.innerHTML=C.length?`<div class="card"><h2>Caste: ${n} valid interviews against the target of ${CFG.target}</h2>
+   <p class="muted" style="margin-top:0">Targets are the constituency's caste shares (Section Locations – Caste Equation). There are no village-level caste figures, so targets apply to the whole survey and are not split by area. Surveyors pick houses in order, never by caste: if a group stays well behind, use weights at analysis or add interviews in villages where that group lives.</p>
+   <div class="scroll" style="max-height:none"><table><tr><th>Caste / community</th><th class="n">Share</th><th class="n">Target</th><th class="n">Valid</th><th class="n">Survey %</th><th class="n">Gap</th><th class="n">Expected now</th>${A.map((_,j)=>`<th class="n">Area ${j+1}</th>`).join("")}</tr>
+   ${C.map(r=>`<tr><td>${esc(r.g)}</td><td class="n">${r.share}%</td><td class="n">${r.target}</td><td class="n"><b>${r.got}</b></td><td class="n">${pct(r.got,n)}</td><td class="n">${r.got-r.target}</td><td class="n ${n&&r.got<0.8*r.target*n/CFG.target?"badc":""}">${Math.round(r.target*n/CFG.target)}</td>${A.map(a=>`<td class="n">${a.filter(i=>r.codes.includes(i.answers?.Q2d)).length}</td>`).join("")}</tr>`).join("")}
+   <tr><td class="muted">Other / not coded</td><td></td><td></td><td class="n">${rest}</td><td class="n">${pct(rest,n)}</td><td></td><td></td>${A.map(a=>`<td class="n">${a.filter(i=>!used.has(i.answers?.Q2d)).length}</td>`).join("")}</tr></table></div>
+   <p class="muted">“Expected now” = target × share of the 600 done so far; red when the group is more than 20% behind it.</p></div>`:`<div class="card">Caste targets could not be loaded.</div>`;
 }
 
 /* ---------------- Progress ---------------- */
@@ -207,8 +210,7 @@ function progress(){
   <div class="cols">
    <div class="card"><h2>By mandal</h2><table><tr><th>Mandal</th><th class="n">Valid</th><th class="n">Target</th><th></th></tr>
     ${[...new Set(ROUTES.map(x=>x.mandal))].map(m=>{const t=ROUTES.filter(x=>x.mandal===m).reduce((a,x)=>a+x.n,0),g=V.filter(i=>MANDAL(i)===m).length;return `<tr><td>${esc(m)}</td><td class="n">${g}</td><td class="n">${t}</td><td><div class="bar"><i style="width:${Math.min(100,100*g/t)}%"></i></div></td></tr>`}).join("")}</table>
-    <h3>Gender and age against target</h3><table><tr><th>Group</th><th class="n">Valid</th><th class="n">Target</th></tr>
-    ${[["Women",i=>i.gender==="F",CFG.womenTarget],["Men",i=>i.gender==="M",CFG.target-CFG.womenTarget],["18–29",i=>i.age<30,CFG.ageTarget[0]],["30–49",i=>i.age>=30&&i.age<50,CFG.ageTarget[1]],["50+",i=>i.age>=50,CFG.ageTarget[2]]].map(([l,f,t])=>`<tr><td>${l}</td><td class="n">${V.filter(f).length}</td><td class="n">${t}</td></tr>`).join("")}</table></div>
+    <h3>Against targets</h3>${targetTable(V)}<p class="muted">Full detail, and caste, in the Route plan and Caste tabs.</p></div>
    <div class="card"><h2>By panchayat</h2><div class="scroll" style="max-height:420px"><table><tr><th>Panchayat</th><th class="n">Valid</th><th class="n">Today</th><th class="n">Women</th><th class="n">Flagged</th><th class="n">Rejected</th></tr>
     ${LOC.map(l=>{const a=V.filter(i=>i.locality===l),c=C.filter(i=>i.locality===l);return `<tr><td>${esc(l)}</td><td class="n">${a.length}</td><td class="n">${a.filter(i=>istDate(i.started_at)===td).length}</td><td class="n">${pct(a.filter(i=>i.gender==="F").length,a.length)}</td><td class="n">${c.filter(i=>i.flags.length).length}</td><td class="n">${c.filter(i=>i.qc_status==="rejected").length}</td></tr>`}).join("")}</table></div></div>
    <div class="card"><h2>Daily progress</h2><table><tr><th>Date</th><th class="n">Complete</th><th class="n">Screen-out</th><th class="n">Rejected</th><th></th></tr>
@@ -225,6 +227,17 @@ function progress(){
      return `<tr><td>${esc(t.id)}</td><td>${esc(t.name)}${t.active?"":" <span class=muted>(inactive)</span>"}</td><td>${esc(AREA[t.area]||t.area||"")}</td><td class="n">${c.filter(i=>istDate(i.started_at)===td).length}</td><td class="n">${c.length}</td><td class="n">${x.length-c.length}</td><td class="n" style="${c.length&&fl/c.length>.25?"color:var(--bad);font-weight:700":""}">${fl} (${pct(fl,c.length)})</td><td class="n">${c.filter(i=>i.qc_status==="rejected").length}</td><td>${last?istTime(last.started_at):"—"}</td></tr>`}).join("")}</table></div></div>`;
   mixCard();$("#csv").onclick=exportCsv;
 }
+
+/* ---------------- Targets (route plan: gender, age, 2022 and 2024 vote; caste from the database) ---------------- */
+function targetTable(V){const t=ROWS(V),row=(l,g,w)=>`<tr><td>${l}</td><td class="n">${g}</td><td class="n">${w}</td><td class="n ${g-w<0?"":"okc"}">${g-w>0?"+":""}${g-w}</td></tr>`;
+  const vs=(k,lab)=>{const n=t[k].reduce((a,b)=>a+b,0),T=TGT[k].reduce((a,b)=>a+b,0);
+    return `<tr><th colspan=4>${lab} <span class="muted">· ${n} said who they voted for; target shares scaled to them</span></th></tr>`+MIX.VOTE_EN.map((l,j)=>`<tr><td>${l}</td><td class="n">${t[k][j]} (${pct(t[k][j],n)})</td><td class="n">${n?Math.round(TGT[k][j]*n/T):0} (${pct(TGT[k][j],T)})</td><td class="n">${n?t[k][j]-Math.round(TGT[k][j]*n/T):0}</td></tr>`).join("")};
+  return `<table><tr><th>Group</th><th class="n">Valid</th><th class="n">Target</th><th class="n">Gap</th></tr>
+   ${row("Women",t.f,TGT.f)}${row("Men",t.n-t.f,CFG.target-TGT.f)}${MIX.AGE.map((l,j)=>row(l,t.age[j],TGT.age[j])).join("")}
+   ${vs("v22","2022 Vidhan Sabha vote")}${vs("v24","2024 Lok Sabha vote")}</table>`}
+const CASTE=V=>{const C=D.CASTE||[],tot=C.reduce((a,r)=>a+r.share,0),t=C.map(r=>CFG.target*r.share/tot),g=t.map(Math.floor);
+  t.map((v,j)=>[v-g[j],j]).sort((a,b)=>b[0]-a[0]).slice(0,CFG.target-g.reduce((a,b)=>a+b,0)).forEach(([,j])=>g[j]++);
+  return C.map((r,j)=>({...r,target:g[j],got:V.filter(i=>r.codes.includes(i.answers?.Q2d)).length}))};
 
 /* ---------------- CSV export ---------------- */
 function exportCsv(){
@@ -249,9 +262,15 @@ function routeTab(){
   app.innerHTML=`<div class="kpis">${Z.map(k=>`<div class="kpi"><b>${k.done}/150</b><span>Area ${k.z} · ${esc(k.who||"nobody assigned")}<br>${k.v}/15 villages${k.next?` · next: ${esc(k.next.ward)} (day ${k.next.d})`:" · complete"}</span></div>`).join("")}
     <div class="kpi ${off?"warn":""}"><b>${off}</b><span>valid interviews not linked to a stop</span></div></div>
    <div class="filters">${Z.map(k=>`<button class="b ${k.z===RZ?"":"alt"}" data-z="${k.z}">Area ${k.z}</button>`).join("")}</div>
-   <div class="card"><h2>${esc(L.areas[RZ-1][1])}</h2><div class="scroll" style="max-height:none"><table><tr><th>Day</th><th>Stop</th><th>Panchayat</th><th>Booth</th><th>Polling station</th><th>Mandal</th><th class="n">Done</th><th class="n">Women</th><th>By surveyor</th></tr>
-   ${ROUTES.filter(x=>x.w===RZ).map(x=>{const l=at(x),f=l.filter(i=>i.gender==="F").length;return `<tr style="${l.length>=x.n?"background:#f0fdf4":""}"><td>${x.d}</td><td>${x.stop}</td><td>${esc(x.ward)}</td><td>${x.booth}</td><td>${esc(x.lm)}</td><td>${esc(x.mandal)}</td><td class="n"><b>${l.length}</b>/${x.n}</td><td class="n">${f}/${x.f}</td><td>${Object.entries(count(l,i=>i.interviewer_id)).map(([k,v])=>`${esc(k)}: ${v}`).join(" · ")||'<span class="muted">—</span>'}</td></tr>`}).join("")}</table></div></div>
-   <p class="muted">60 booths drawn with probability proportional to electors, mandal by mandal, from the 431 booths of the 2027 draft roll; 10 interviews each. Green = complete. To move someone to another area, change Area in the Team tab.</p>`;
+   <div class="cols"><div class="card"><h2>Whole survey against targets</h2>${targetTable(V)}</div>
+    <div class="card"><h2>Caste against targets</h2><table><tr><th>Caste / community</th><th class="n">Valid</th><th class="n">Target</th><th class="n">Gap</th></tr>
+     ${CASTE(V).map(r=>`<tr><td>${esc(r.g.split(" · ")[1]||r.g)}</td><td class="n">${r.got}</td><td class="n">${r.target}</td><td class="n">${r.got-r.target>0?"+":""}${r.got-r.target}</td></tr>`).join("")}</table>
+     <p class="muted">Constituency-wide shares, so there is no target per village. Gaps by area are in the Caste tab.</p></div></div>
+   <div class="card"><h2>${esc(L.areas[RZ-1][1])}</h2><p class="muted" style="margin-top:0">Each cell: done / target. Vote: BJP+ · SP+ · BSP · Others, counting only those who said who they voted for. ⚠ = old booth matched with low confidence.</p>
+   <div class="scroll" style="max-height:none"><table class="rt"><tr><th>Day</th><th>Stop</th><th>Panchayat</th><th>Booth</th><th>Mandal</th><th class="n">Done</th><th class="n">Women</th><th class="n">Men</th><th class="n">18–29 · 30–49 · 50+</th><th class="n">2022 vote</th><th class="n">2024 vote</th><th>By surveyor</th></tr>
+   ${ROUTES.filter(x=>x.w===RZ).map(x=>{const l=at(x),t=ROWS(l),c=(a,b)=>`<span class="${a>=b?"okc":""}">${a}/${b}</span>`,many=(a,b)=>b?b.map((v,j)=>c(a[j],v)).join(" · "):"—";
+     return `<tr style="${l.length>=x.n?"background:#f0fdf4":""}"><td>${x.d}</td><td>${x.stop}</td><td title="${esc(x.lm)}">${esc(x.ward)}</td><td>${x.booth}${x.cf&&x.cf.some(v=>!/High|Medium/.test(v||""))?' <span title="Old booth matched with low confidence">⚠</span>':""}</td><td>${esc(x.mandal)}</td><td class="n"><b>${l.length}</b>/${x.n}</td><td class="n">${c(t.f,x.f)}</td><td class="n">${c(t.n-t.f,x.m)}</td><td class="n">${many(t.age,x.age)}</td><td class="n">${many(t.v22,x.v22)}</td><td class="n">${many(t.v24,x.v24)}</td><td>${Object.entries(count(l,i=>i.interviewer_id)).map(([k,v])=>`${esc(k)}: ${v}`).join(" · ")||'<span class="muted">—</span>'}</td></tr>`}).join("")}</table></div></div>
+   <p class="muted">60 booths drawn with probability proportional to electors, mandal by mandal, from the 431 booths of the 2027 draft roll; 10 interviews each. Targets: gender and age from the 2027 draft roll; 2022 and 2024 vote from each booth's Form 20 result (booth electoral profile). The 60 stops together are scaled to the constituency totals. Green = complete or target met. To move someone to another area, change Area in the Team tab.</p>`;
   app.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{RZ=+b.dataset.z;routeTab()});
 }
 

@@ -115,6 +115,7 @@ A separate app in `app/zafrabad/`, deployed as its **own** Cloudflare site: uplo
 
 - **Separate data:** tables and functions start with `zaf_` (`supabase/zafrabad_schema.sql`). Nothing is mixed with AC 263. Only the admin list, the private `audio` bucket and the transcriber are shared; Zafrabad recordings are named `ZAF-…`.
 - **Sample:** 600 = 60 booths × 10, drawn by `tools/zafrabad_routes.py` from the 2027 draft roll, proportional to electors within each mandal. Four areas of 15 villages, one per surveyor, 6 field days. Do not redraw after fieldwork starts.
+- **Targets:** per-stop gender, age, 2022 and 2024 vote targets come from the booth electoral profile workbook: `python3 tools/zafrabad_targets.py <workbook.xlsx> app/zafrabad/routes.js` (scaled so the 60 stops add up to the constituency). Caste targets are constituency-wide, in `zaf_config` (key `caste_reference`).
 - **Test login:** IDs starting `TEST` never count in progress or results and are not transcribed.
 - **After any change** in `app/zafrabad/`: raise `VERSION` in `app/zafrabad/sw.js` (ac371-v1 → v2).
 - **Questions:** never re-use or change an answer code once fieldwork starts.

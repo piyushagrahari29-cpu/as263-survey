@@ -50,6 +50,8 @@ a.link{color:var(--acc);font-size:14px}
 .stop .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .stop .no{font-weight:800;color:var(--acc);font-size:20px;margin-right:6px}
 .stop .meta{font-size:14px;color:var(--mut);margin:4px 0}
+.tgt{margin:8px 0;font-size:13px}.tgt>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0}.tgt i{font-style:normal;color:var(--mut);width:62px;flex:none}
+.tg{border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:#faf9f6;white-space:nowrap}.tg.ok{background:#e8f5ec;border-color:#9bd3ad;color:#14532d}
 .stop .big{font-size:22px;font-weight:700}
 .stop a.mp{display:inline-block;font-size:14px;color:#1d4ed8;margin:2px 10px 2px 0}
 .stop .btn{padding:11px;font-size:16px;margin-top:8px}
@@ -170,13 +172,13 @@ const today=()=>new Date().toLocaleDateString("en-CA");
 let cur=null;
 // ---- Route plan (routes.js): 60 booths, four areas; each surveyor works one area, in order, over 6 field days ----
 const ROUTES=window.ROUTES||[];
-// Counts per stop from the server; kept on the phone for offline use.
-let PROG={};try{PROG=JSON.parse(localStorage.getItem("zaf_prog")||"{}")}catch(e){}
+// Interviews per stop from the server (all surveyors); kept on the phone for offline use.
+let PROG={};try{PROG=JSON.parse(localStorage.getItem("zaf_prog2")||"{}")}catch(e){}
 async function loadProg(){
   if(!LIVE||!navigator.onLine||!me)return false;
-  try{const rows=await rpc("zaf_stop_progress",{p_id:me.id,p_pin:me.pin});
-    PROG={at:Date.now(),c:Object.fromEntries((rows||[]).map(r=>[r.stop,[r.done,r.women]]))};
-    try{localStorage.setItem("zaf_prog",JSON.stringify(PROG))}catch(e){}return true}catch(e){return false}}
+  try{const rows=await rpc("zaf_stop_mix",{p_id:me.id,p_pin:me.pin});
+    PROG={at:Date.now(),c:Object.fromEntries((rows||[]).map(r=>[r.stop,r.rows]))};
+    try{localStorage.setItem("zaf_prog2",JSON.stringify(PROG))}catch(e){}return true}catch(e){return false}}
 const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const stn=l=>l.replace(/\s*(कक्ष|क0|रूम).*$/,"");
 let zone=null,dayView=null,lastStop=null,homeSeq=0;
@@ -187,16 +189,19 @@ async function home(){
   if(seq!==homeSeq||cur||!me)return;
   const T=R.filter(r=>new Date(r.start).toLocaleDateString("en-CA")===today()),pend=pendingOf(R);
   const own=+String(me.area||"Z1").slice(1)||1;if(!zone)zone=own;
-  // server count and this phone's count: show the higher one, the server can be a little behind
-  const cnt=id=>{const m=R.filter(r=>r.status==="complete"&&r.answers?.Q2a_stop===id),f=m.filter(r=>r.answers.Q2b==="F").length,sv=PROG.c?.[id]||[0,0];
-    return sv[0]>=m.length?{n:sv[0],f:sv[1]}:{n:m.length,f}};
+  // server rows (all surveyors) plus this phone's interviews not yet on the server
+  const cnt=id=>{const u=new Map((PROG.c?.[id]||[]).map(r=>[r[0],r]));
+    R.filter(r=>r.status==="complete"&&r.answers?.Q2a_stop===id).forEach(r=>u.set(r.uid,MIX.row(r.uid,r.answers)));return MIX.tally([...u.values()])};
+  const tg=(got,want,l)=>`<span class="tg ${got>=want?"ok":""}">${l} <b>${got}/${want}</b></span>`;
   const mine=ROUTES.filter(x=>x.w===zone),open=mine.find(x=>cnt(x.stop).n<x.n),days=[...new Set(mine.map(x=>x.d))];
   if(!dayView)dayView=open?open.d:days[days.length-1];
   const DS=mine.filter(x=>x.d===dayView),sum=(l,f)=>l.reduce((t,x)=>t+f(x),0);
   const card=x=>{const c=cnt(x.stop),done=c.n>=x.n;return `<div class="stop ${done?"done":""}">
     <div class="hd"><div><span class="no">${x.o}</span><b>${esc(x.ward)}</b> <span class="small">${esc(x.stop)} · बूथ ${esc(x.booth)}</span></div><div class="big">${c.n}/${x.n}</div></div>
-    <div class="meta">महिला: <b>${c.f}/${x.f}</b> · पुरुष: <b>${c.n-c.f}/${x.m}</b></div>
-    <div class="meta">उम्र का लक्ष्य: 18–29: <b>${x.age[0]}</b> · 30–49: <b>${x.age[1]}</b> · 50+: <b>${x.age[2]}</b></div>
+    <div class="tgt"><div><i>लिंग</i>${tg(c.f,x.f,"महिला")}${tg(c.n-c.f,x.m,"पुरुष")}</div>
+     <div><i>उम्र</i>${MIX.AGE.map((l,j)=>tg(c.age[j],x.age[j],l)).join("")}</div>
+     ${x.v22?`<div><i>2022 वोट</i>${MIX.VOTE.map((l,j)=>x.v22[j]||c.v22[j]?tg(c.v22[j],x.v22[j],l):"").join("")}</div>`:""}
+     ${x.v24?`<div><i>2024 वोट</i>${MIX.VOTE.map((l,j)=>x.v24[j]||c.v24[j]?tg(c.v24[j],x.v24[j],l):"").join("")}</div>`:""}</div>
     <div class="meta">मतदान केंद्र: <b>${esc(stn(x.lm))}</b></div>
     <a class="mp" target="_blank" rel="noopener" href="${mapUrl(stn(x.lm)+", "+x.ward.replace(/ \(.*/,"")+", जौनपुर")}">📍 मतदान केंद्र</a>${x.ll?`<a class="mp" target="_blank" rel="noopener" href="${mapUrl(x.ll.join(","))}">📍 गाँव का नक्शा</a>`:""}
     <div class="meta">इस बूथ की बस्तियाँ: <b>${x.secs.map(esc).join(", ")}</b></div>
@@ -217,7 +222,8 @@ async function home(){
    <div class="small">दिन ${dayView}: <b>${DS.length} गाँव · ${sum(DS,x=>x.n)} इंटरव्यू</b></div>
    ${open?`<div class="note">अगला स्टॉप: <b>${open.o}. ${esc(open.ward)}</b> (दिन ${open.d})</div>`:`<div class="note">इस क्षेत्र के सभी स्टॉप पूरे।</div>`}
    <details class="rules"><summary>हर स्टॉप पर नियम</summary><ol>
-    <li>हर गाँव में 10 इंटरव्यू, दिए गए महिला/पुरुष और उम्र के लक्ष्य के साथ।</li>
+    <li>हर गाँव में 10 इंटरव्यू। घर में किससे बात करनी है, यह महिला/पुरुष और उम्र के लक्ष्य से तय करें।</li>
+    <li>2022 और 2024 वोट के लक्ष्य जाँच के लिए हैं: इनके हिसाब से घर न चुनें। किसी वोट का लक्ष्य बहुत पीछे या आगे हो तो सुपरवाइज़र को बताएँ। “वोट नहीं डाला” और “नोटा” इनमें नहीं गिने जाते।</li>
     <li>मतदान केंद्र से बताई गई दिशा में, दिए गए घर से शुरू करें। फिर हर तीसरा घर (2 घर छोड़कर)।</li>
     <li>सारे इंटरव्यू एक ही जगह न करें: कम से कम 3 अलग टोलों/बस्तियों में बाँटें। एक टोले में 4 से ज़्यादा नहीं।</li>
     <li>एक घर से एक ही इंटरव्यू; महिला-पुरुष बारी-बारी।</li>

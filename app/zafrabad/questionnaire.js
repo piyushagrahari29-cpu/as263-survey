@@ -150,5 +150,16 @@ function buildQuestions(rotate=true){
   return {Q,order:{Q9:q9.map(x=>x[0]),Q10c:q10c.map(x=>x[0]),Q11:q11.map(x=>x[0]),Q12:duels.map(x=>x.id)}};
 }
 function fullOptions(q,a){const base=(a&&q.optionsFn)?q.optionsFn(a):q.options;return base?[...base,...(q.cs&&ALLOW_CS?CS:[])]:[]}
+// Counting interviews against the route-plan targets (field app and control room use the same rules).
+// A row is [uid, gender, age, Q13b, Q13b guess, Q13d, Q13d guess, caste]. Past vote: "don't remember" uses the guess;
+// "did not vote" and NOTA are not counted against the vote targets.
+const V22={"1":0,"2":1,"4":2,"3":3,"8":3},V24={"1":0,"2":1,"4":2,"6":3,"8":3};
+window.MIX={VOTE:["भाजपा+","सपा+","बसपा","अन्य"],VOTE_EN:["BJP+","SP+","BSP","Others"],AGE:["18–29","30–49","50+"],
+  row:(uid,a)=>[uid,a.Q2b,a.Q2c?+a.Q2c:null,a.Q13b,a.Q13b_g,a.Q13d,a.Q13d_g,a.Q2d],
+  band:age=>age==null?null:age<30?0:age<50?1:2,
+  v22:r=>V22[r[3]==="96"?r[4]:r[3]],v24:r=>V24[r[5]==="96"?r[6]:r[5]],
+  tally(rows){const t={n:0,f:0,age:[0,0,0],v22:[0,0,0,0],v24:[0,0,0,0]};
+    rows.forEach(r=>{t.n++;if(r[1]==="F")t.f++;const b=window.MIX.band(r[2]);if(b!=null)t.age[b]++;
+      const a=window.MIX.v22(r),c=window.MIX.v24(r);if(a!=null)t.v22[a]++;if(c!=null)t.v24[c]++});return t}};
 window.QUESTIONNAIRE={buildQuestions,fullOptions,CS,ALLOW_CS,P,P_PICK,P_OTHER,short,plain,prefName};
 })();
