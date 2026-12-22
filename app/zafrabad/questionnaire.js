@@ -32,9 +32,37 @@ const P_PICK=P.filter(x=>["1","2","3","4","9"].includes(x[0]));
 const P_OTHER="9";
 // Names for Q6. Codes 6, 7, 8 are reserved (any from a party / other / none); give a new name a new code (14, 15, …).
 const HARENDRA="डॉ. हरेंद्र प्रसाद सिंह",GYAN="ज्ञान प्रकाश सिंह",MLA="जगदीश नारायण राय";
-const C=[["1",MLA+" (वर्तमान विधायक)"],["2",HARENDRA+" (भाजपा)"],["3",GYAN+" (भाजपा)"],["4","संदीप सिंह (भाजपा)"],
-         ["5","डॉ. संतोष कुमार मिश्रा (बसपा 2022)"],["9","संजीव कुमार उपाध्याय (बसपा 2017)"],["10","अभिषेक सिंह 'सोनू' (निर्दलीय 2022)"],
+// Candidate list (client list, 22 Dec). Each entry: [code, label, extra, party group = Q5 code].
+// Party groups: 1 NDA (BJP, LJP-R, SBSP) · 2 INDIA (SP) · 3 BSP · 4 ASP + AIMIM · 6 independent.
+const CAND=[
+  ["1",MLA+" (सपा · वर्तमान विधायक)",,"2"],
+  ["2",HARENDRA+" (भाजपा · पूर्व विधायक)",,"1"],
+  ["3",GYAN+" (भाजपा · समाजसेवी)",,"1"],
+  ["4","संदीप सिंह (भाजपा · पूर्व ब्लॉक प्रमुख, जलालपुर)",,"1"],
+  ["14","के.पी. सिंह (भाजपा · पूर्व सांसद, जौनपुर)",,"1"],
+  ["15","अजय कुमार सिंह (भाजपा · ज़िलाध्यक्ष, मछलीशहर)",,"1"],
+  ["16","अनुराग सिंह (भाजपा · प्रधान, जेठपुरा)",,"1"],
+  ["17","धीरज सिंह (भाजपा · डायरेक्टर, कृषि मंत्रालय कोऑपरेटिव, भारत सरकार)",,"1"],
+  ["18","अरविंद सिंह (भाजपा · पूर्व राष्ट्रीय कार्यकारिणी सदस्य, किसान मोर्चा)",,"1"],
+  ["19","बाघ सिंह चौहान (भाजपा · ज़िला पंचायत सदस्य, मल्हनी)",,"1"],
+  ["20","सुनील सिंह (भाजपा · पूर्व मंत्री, किसान मोर्चा)",,"1"],
+  ["21","रोहित चौबे (लोजपा (रा) · विधानसभा अध्यक्ष)",,"1"],
+  ["22","अरविंद सिंह 'मखरू' (सुभासपा · ब्लॉक प्रमुख, रामनगर)",,"1"],
+  ["23","जय प्रकाश सिंह (सुभासपा · प्रोफ़ेसर, टी.डी. कॉलेज)",,"1"],
+  ["24","राम चंद्र सिंह (सपा · पूर्व ज़िला परिषद प्रत्याशी, रेहती)",,"2"],
+  ["25","आलोक त्रिपाठी 'लकी' (सपा · प्रदेश कार्यकारिणी सदस्य)",,"2"],
+  ["26","डॉ. अवध नाथ पाल (सपा · पूर्व ज़िलाध्यक्ष)",,"2"],
+  ["27","रत्नाकर चौबे (सपा · वरिष्ठ नेता)",,"2"],
+  ["28","राहुल त्रिपाठी (सपा · नेता)",,"2"],
+  ["29","रजनीश मिश्रा (सपा · ज़िलाध्यक्ष)",,"2"],
+  ["5","डॉ. संतोष कुमार मिश्रा (बसपा · 2022 प्रत्याशी)",,"3"],
+  ["9","संजीव कुमार उपाध्याय (बसपा · 2017 प्रत्याशी)",,"3"],
+  ["30","मदन गौतम (आसपा · विधानसभा अध्यक्ष)",,"4"],
+  ["10","अभिषेक सिंह 'सोनू' (निर्दलीय · 2022 प्रत्याशी)",,"6"]];
+const C=[...CAND.map(([k,l,e])=>e?[k,l,e]:[k,l]),
          ["6","[पार्टी] का कोई भी (Anyone from a party) — पार्टी चुनें","party"],["7","अन्य (Other) — नाम लिखें","text"],["8","कोई नहीं (None)"]];
+// Q6b: only names from the party picked at Q6 = 6 (all names if the party is "other" or not set).
+const candsOf=pt=>{const l=CAND.filter(x=>x[3]===pt);return (l.length?l:CAND).map(([k,l])=>[k,l])};
 const ISSUES=[["1","महंगाई (Price rise)"],["2","बेरोज़गारी (Unemployment)"],["3","सड़क/खड़ंजा/गलियाँ (Roads)"],["4","पीने का पानी (Drinking water)"],["5","नाली/जलभराव (Drainage)"],["6","सफ़ाई/कूड़ा (Sanitation)"],["7","बिजली (Electricity)"],
          ["18","सिंचाई/नहर/नलकूप (Irrigation)"],["19","छुट्टा पशु (Stray cattle)"],["20","खाद-बीज/फ़सल का दाम (Fertiliser, crop prices)"],
          ["9","कानून-व्यवस्था/सुरक्षा (Law and order)"],["10","स्वास्थ्य सेवाएँ (Health)"],["11","शिक्षा/स्कूल (Education)"],["12","भ्रष्टाचार (Corruption)"],["13","आवास/शौचालय योजना (Housing scheme)"],
@@ -59,7 +87,7 @@ const short=l=>String(l).replace(ICON,"").split("\n")[0].split(" — ")[0].split
 const plain=l=>String(l).replace(ICON,"").replace(/\n/g," · ");
 // Name of the respondent's preferred MLA (Q6, or Q6b when Q6 = "anyone from a party"). Null = skip Q12a.
 function prefName(a){
-  const pick=(id,v)=>{if(!v||["6","8","98","99"].includes(v))return null;if(v==="7")return a[id+"_t7"]||null;const o=C.find(x=>x[0]===v);return o?short(o[1]).replace(/ \((भाजपा|बसपा|निर्दलीय|वर्तमान).*\)$/,""):null};
+  const pick=(id,v)=>{if(!v||["6","8","98","99"].includes(v))return null;if(v==="7")return a[id+"_t7"]||null;const o=C.find(x=>x[0]===v);return o?short(o[1]).replace(/ \(.*$/,""):null};
   return a.Q6==="6"?pick("Q6b",a.Q6b):pick("Q6",a.Q6);
 }
 function buildQuestions(rotate=true){
@@ -109,8 +137,8 @@ function buildQuestions(rotate=true){
     {id:"Q5",label:"Party vote if election today",sec:"ग · वोट का इरादा",type:"single",cs:true,secret:true,options:P,text:"“अगर आज विधानसभा चुनाव हों, तो आप किस पार्टी को वोट देंगे?”",
       note:"खुलकर पूछें। उत्तरदाता झिझके या आसपास लोग हों तो कहें: “आप चाहें तो खुद टैबलेट पर चुन सकते हैं, मैं नहीं देखूँगा/देखूँगी।” फिर “गुप्त मतपत्र” बटन दबाकर टैबलेट उन्हें दें।"},
     {id:"Q6",label:"Preferred MLA for this seat",sec:"ग · वोट का इरादा",type:"single",cs:true,options:C,text:"“आप इस सीट से किसे विधायक के रूप में देखना चाहते हैं?”",
-      note:"खुलकर पूछें, सूची के नाम पढ़कर न सुनाएँ। सूची में न मिले तो नाम लिखें। “पार्टी का कोई भी” हो तो कोड 6 और पार्टी चुनें।"},
-    {id:"Q6b",label:"Preferred MLA within the chosen party",sec:"ग · वोट का इरादा",type:"single",cs:true,show:a=>a.Q6==="6",options:C.filter(x=>x[0]!=="6"),text:"“उस पार्टी में से आप किसे विधायक देखना चाहेंगे?”"},
+      note:"खुलकर पूछें, सूची के नाम पढ़कर न सुनाएँ। पहले वर्तमान विधायक, फिर पार्टी के क्रम में: भाजपा, लोजपा (रा), सुभासपा, सपा, बसपा, आसपा। सूची में न मिले तो नाम लिखें। “पार्टी का कोई भी” हो तो कोड 6 और पार्टी चुनें।"},
+    {id:"Q6b",label:"Preferred MLA within the chosen party",sec:"ग · वोट का इरादा",type:"single",cs:true,show:a=>a.Q6==="6",options:C.filter(x=>x[0]!=="6"),optionsFn:a=>[...candsOf(a.Q6_party),...C.slice(-2)],text:"“उस पार्टी में से आप किसे विधायक देखना चाहेंगे?”"},
     {id:"Q7",label:"Who will win this seat (expectation)",sec:"ग · वोट का इरादा",type:"single",cs:true,
       options:[...P.filter(x=>!["7","8"].includes(x[0])).map(([k,l,e])=>["P"+k,"पार्टी: "+l,e]),...C.filter(x=>!["6","8"].includes(x[0])).map(([k,l,e])=>["C"+k,"उम्मीदवार: "+l,e])],
       text:"“आपके हिसाब से इस बार जफराबाद सीट से कौन जीतेगा?”",note:"यहाँ उनकी पसंद नहीं, उनका अनुमान पूछा जा रहा है। पार्टी या उम्मीदवार, जो भी बताएँ।"},
